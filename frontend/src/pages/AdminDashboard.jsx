@@ -24,7 +24,9 @@ import {
   AlertCircle,
   Image,
   Database,
-  Play
+  Play,
+  Shield,
+  Users
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -62,6 +64,10 @@ function AdminDashboard() {
   const [scrapingStatus, setScrapingStatus] = useState(null);
   const [triggeringScrape, setTriggeringScrape] = useState(false);
 
+  // RBAC Users State
+  const [rbacUsers, setRbacUsers] = useState([]);
+  const [updatingUserId, setUpdatingUserId] = useState(null);
+
   // Check if user is admin (by role or email)
   const isAdmin = user?.role === 'ADMIN' || user?.email === ADMIN_EMAIL;
 
@@ -96,7 +102,8 @@ function AdminDashboard() {
         fetchAdminJobs(),
         fetchQrData(),
         fetchPendingRequests(),
-        fetchScrapingStatus()
+        fetchScrapingStatus(),
+        fetchRbacUsers()
       ]);
     } finally {
       setLoading(false);
@@ -109,6 +116,34 @@ function AdminDashboard() {
       setScrapingStatus(response.data.status);
     } catch (error) {
       console.error('Failed to fetch scraping status:', error);
+    }
+  };
+
+  const fetchRbacUsers = async () => {
+    try {
+      const response = await api.get('/admin/users');
+      setRbacUsers(response.data.users || []);
+    } catch (error) {
+      console.error('Failed to fetch RBAC users:', error);
+    }
+  };
+
+  const handleUpdateUserRbac = async (targetUserId, newRole, newPlan, resetQuota = false) => {
+    setUpdatingUserId(targetUserId);
+    try {
+      const response = await api.put(`/admin/users/${targetUserId}/role`, {
+        role: newRole,
+        plan: newPlan,
+        resetQuota
+      });
+      if (response.data?.success) {
+        toast.success(response.data.message);
+        await fetchRbacUsers();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update user RBAC role');
+    } finally {
+      setUpdatingUserId(null);
     }
   };
 
@@ -355,6 +390,15 @@ function AdminDashboard() {
               {pendingRequests.length}
             </span>
           )}
+        </button>
+        <button
+          onClick={() => setActiveTab('rbac')}
+          className={`px-4 py-2 rounded-lg font-medium flex items-center gap-2 ${
+            activeTab === 'rbac' ? 'bg-primary-500 text-white' : 'bg-dark-700 text-dark-400'
+          }`}
+        >
+          <Shield className="w-4 h-4" />
+          RBAC & Users ({rbacUsers.length})
         </button>
       </div>
 
@@ -743,6 +787,93 @@ function AdminDashboard() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* RBAC & Users Management Tab */}
+      {activeTab === 'rbac' && (
+        <div className="card p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                <Users className="w-5 h-5 text-primary-400" />
+                RBAC User & Role Management ({rbacUsers.length} Users)
+              </h2>
+              <p className="text-xs text-dark-400 mt-1">
+                Assign ADMIN (full unrestricted access) or USER (tiered access) roles, change subscription plans, and reset AI usage quotas.
+              </p>
+            </div>
+            <button onClick={fetchRbacUsers} className="btn-secondary text-sm flex items-center gap-1.5">
+              <RefreshCw className="w-4 h-4" />
+              Refresh
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {rbacUsers.map((u) => (
+              <div
+                key={u.id}
+                className="bg-dark-800/90 border border-dark-700 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-white">{u.name || 'Unnamed User'}</span>
+                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded uppercase ${
+                      u.role === 'ADMIN'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                        : 'bg-primary-500/20 text-primary-300 border border-primary-500/30'
+                    }`}>
+                      {u.role}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-dark-700 text-dark-200">
+                      Plan: {u.plan}
+                    </span>
+                  </div>
+                  <p className="text-xs text-dark-400 mt-0.5">{u.email}</p>
+                  <p className="text-xs text-dark-400 mt-1">
+                    AI Quota Used: <strong className="text-white">{u.aiMatchCount || 0}</strong> • Joined {new Date(u.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Role Select */}
+                  <select
+                    value={u.role}
+                    disabled={updatingUserId === u.id}
+                    onChange={(e) => handleUpdateUserRbac(u.id, e.target.value, u.plan, false)}
+                    className="input py-1.5 px-3 text-xs w-auto"
+                  >
+                    <option value="USER">Role: USER</option>
+                    <option value="ADMIN">Role: ADMIN (Full Access)</option>
+                  </select>
+
+                  {/* Plan Select */}
+                  <select
+                    value={u.plan}
+                    disabled={updatingUserId === u.id}
+                    onChange={(e) => handleUpdateUserRbac(u.id, u.role, e.target.value, false)}
+                    className="input py-1.5 px-3 text-xs w-auto"
+                  >
+                    <option value="BASIC">Plan: BASIC (5 AI)</option>
+                    <option value="BASIC_PLUS">Plan: BASIC_PLUS (15 AI)</option>
+                    <option value="AI">Plan: AI (50 AI)</option>
+                    <option value="PRO_PLUS">Plan: PRO_PLUS (150 AI)</option>
+                    <option value="ULTIMATE">Plan: ULTIMATE (Unlimited)</option>
+                  </select>
+
+                  {/* Reset Quota Button */}
+                  <button
+                    type="button"
+                    disabled={updatingUserId === u.id}
+                    onClick={() => handleUpdateUserRbac(u.id, u.role, u.plan, true)}
+                    className="btn-secondary py-1.5 px-3 text-xs"
+                  >
+                    Reset Quota
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

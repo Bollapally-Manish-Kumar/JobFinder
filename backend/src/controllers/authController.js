@@ -163,10 +163,12 @@ export const getProfile = asyncHandler(async (req, res) => {
       id: true,
       email: true,
       name: true,
+      role: true,
       plan: true,
       paymentVerified: true,
       paidAt: true,
       expiresAt: true,
+      aiMatchCount: true,
       createdAt: true,
       // AxonApply profile fields
       phone: true,

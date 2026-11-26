@@ -43,7 +43,7 @@ const toolsNav = [
 const accountNav = [
   { name: 'Saved Jobs', href: '/saved-jobs', icon: Bookmark },
   { name: 'My Applications', href: '/my-applications', icon: ClipboardList },
-  { name: 'Usage & Trust', href: '/usage-center', icon: BadgeCheck },
+  { name: 'RBAC & Trust Center', href: '/usage-center', icon: BadgeCheck },
   { name: 'Profile', href: '/profile', icon: User },
   { name: 'Pricing', href: '/payment', icon: CreditCard },
 ];
@@ -53,13 +53,32 @@ const ADMIN_EMAIL = 'admin@jobfinder.com';
 
 function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const { user, logout, updateUser } = useAuthStore();
 
   const handleLogout = () => {
     logout();
     navigate('/');
+  };
+
+  const handleToggleRole = async () => {
+    if (switchingRole) return;
+    setSwitchingRole(true);
+    try {
+      const nextRole = user?.role === 'ADMIN' ? 'USER' : 'ADMIN';
+      const { default: api } = await import('../services/api');
+      const res = await api.post('/auth/switch-role', { role: nextRole });
+      if (res.data?.user) {
+        updateUser(res.data.user);
+        toast.success(`Switched RBAC Role to ${nextRole}`);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to switch role');
+    } finally {
+      setSwitchingRole(false);
+    }
   };
 
   return (
@@ -242,31 +261,55 @@ function Layout({ children }) {
           )}
         </div>
 
-        {/* Bottom User Section - Floating Card */}
-        <div className="absolute bottom-4 left-4 right-4">
-          <div className="bg-dark-800/50 backdrop-blur-md border border-dark-700/50 rounded-2xl p-3 flex items-center gap-3 group hover:border-dark-600 transition-colors">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-orange-500 to-red-500 flex items-center justify-center text-xs font-bold text-white shadow-lg">
-              {user?.name?.charAt(0) || 'U'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold text-white truncate">{user?.name || 'User'}</div>
-              <div className="text-xs text-dark-400 truncate flex items-center gap-1">
-                <p>
-                  {user?.role === 'ADMIN' ? 'Administrator' :
-                    user?.plan === 'ULTIMATE' ? 'Ultimate Plan' :
-                      user?.plan === 'PRO_PLUS' ? 'Pro Plus' :
-                        user?.plan === 'AI' ? 'AI Plan' :
-                          user?.plan === 'BASIC_PLUS' ? 'Basic Plus' :
-                            'Free Plan'}
-                </p>
+        {/* Bottom User Section - Floating Card with RBAC Role Badge & Switcher */}
+        <div className="absolute bottom-3 left-4 right-4">
+          <div className="bg-dark-800/80 backdrop-blur-md border border-dark-700/70 rounded-2xl p-3 space-y-2 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-lg ${
+                user?.role === 'ADMIN'
+                  ? 'bg-gradient-to-tr from-[#6870FF] to-emerald-500 ring-2 ring-[#6870FF]/50'
+                  : 'bg-gradient-to-tr from-[#6870FF] to-[#4146C8]'
+              }`}>
+                {user?.name?.charAt(0) || 'U'}
               </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-semibold text-white truncate">{user?.name || 'User'}</span>
+                  <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase ${
+                    user?.role === 'ADMIN'
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      : 'bg-primary-500/20 text-primary-300 border border-primary-500/30'
+                  }`}>
+                    {user?.role === 'ADMIN' ? 'ADMIN' : 'USER'}
+                  </span>
+                </div>
+                <div className="text-xs text-dark-400 truncate">
+                  {user?.role === 'ADMIN'
+                    ? 'Full Unrestricted Access'
+                    : `${user?.plan || 'BASIC'} Tier • RBAC`}
+                </div>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="p-1.5 text-dark-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                title="Sign out"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
+
             <button
-              onClick={handleLogout}
-              className="p-1.5 text-dark-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-              title="Sign out"
+              type="button"
+              onClick={handleToggleRole}
+              disabled={switchingRole}
+              className="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-semibold bg-dark-900/90 hover:bg-primary-500/20 border border-dark-700 hover:border-primary-500/40 text-dark-200 hover:text-[#F4F6FF] flex items-center justify-center gap-1.5 transition-all"
             >
-              <LogOut className="w-4 h-4" />
+              <Shield className="w-3.5 h-3.5 text-primary-400" />
+              {switchingRole
+                ? 'Switching RBAC Role...'
+                : user?.role === 'ADMIN'
+                  ? 'Switch to USER Role (RBAC Test)'
+                  : 'Switch to ADMIN Role (Full Access)'}
             </button>
           </div>
         </div>

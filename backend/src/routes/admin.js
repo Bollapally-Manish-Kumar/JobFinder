@@ -131,4 +131,77 @@ router.get('/jobs', getAdminJobs);
 // Delete a job
 router.delete('/jobs/:jobId', deleteJob);
 
+// =============================================
+// RBAC USER & ROLE MANAGEMENT (ADMIN ONLY)
+// =============================================
+
+// Get all users with RBAC role, plan, and usage stats
+router.get('/users', async (req, res) => {
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        plan: true,
+        paymentVerified: true,
+        aiMatchCount: true,
+        createdAt: true
+      }
+    });
+
+    res.json({
+      success: true,
+      users,
+      count: users.length
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch users', message: error.message });
+  }
+});
+
+// Update a user's RBAC role, plan, or reset AI quota
+router.put('/users/:userId/role', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { role, plan, resetQuota } = req.body;
+
+    const validRoles = ['USER', 'ADMIN'];
+    const validPlans = ['BASIC', 'BASIC_PLUS', 'AI', 'PRO_PLUS', 'ULTIMATE'];
+
+    const data = {};
+    if (role && validRoles.includes(role)) data.role = role;
+    if (plan && validPlans.includes(plan)) {
+      data.plan = plan;
+      data.paymentVerified = plan !== 'BASIC';
+    }
+    if (resetQuota) data.aiMatchCount = 0;
+
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        plan: true,
+        paymentVerified: true,
+        aiMatchCount: true,
+        createdAt: true
+      }
+    });
+
+    res.json({
+      success: true,
+      message: `Updated ${updatedUser.email} to role=${updatedUser.role}, plan=${updatedUser.plan}`,
+      user: updatedUser
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update user RBAC role', message: error.message });
+  }
+});
+
 export default router;

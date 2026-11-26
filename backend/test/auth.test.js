@@ -73,6 +73,30 @@ test('Auth flow: register, login, get profile, and google status work end-to-end
     const googleStatusData = await googleStatusRes.json();
     assert.equal(googleStatusRes.status, 200);
     assert.equal(typeof googleStatusData.configured, 'boolean');
+
+    // 5. Check RBAC profile for standard USER
+    const rbacUserRes = await fetch(`${baseUrl}/rbac`, {
+      headers: { Authorization: `Bearer ${loginData.token}` }
+    });
+    const rbacUserData = await rbacUserRes.json();
+    assert.equal(rbacUserRes.status, 200);
+    assert.equal(rbacUserData.rbac.role, 'USER');
+    assert.ok(!rbacUserData.rbac.permissions.includes('admin:users_manage'), 'USER must not have admin:users_manage');
+
+    // 6. Switch role to ADMIN and verify full unrestricted permissions
+    const switchAdminRes = await fetch(`${baseUrl}/switch-role`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${loginData.token}`
+      },
+      body: JSON.stringify({ role: 'ADMIN' })
+    });
+    const switchAdminData = await switchAdminRes.json();
+    assert.equal(switchAdminRes.status, 200);
+    assert.equal(switchAdminData.rbac.role, 'ADMIN');
+    assert.ok(switchAdminData.rbac.permissions.includes('admin:users_manage'), 'ADMIN must have admin:users_manage');
+    assert.equal(switchAdminData.rbac.quotas.aiMatchesLimit, 'Unlimited');
   } finally {
     // Clean up test user
     await prisma.user.deleteMany({ where: { email: testEmail } }).catch(() => {});

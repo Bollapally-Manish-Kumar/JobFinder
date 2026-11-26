@@ -14,6 +14,7 @@
 
 import { Router } from 'express';
 import { authenticate } from '../middlewares/auth.js';
+import { enforceAIQuota, requirePermission, PERMISSIONS } from '../middleware/rbac.js';
 import { uploadPDF, handleUploadError } from '../middlewares/upload.js';
 import { answerQuestion, classifyField } from '../controllers/aiQuestionController.js';
 import {
@@ -33,20 +34,24 @@ router.use(authenticate);
 // Status check
 router.get('/status', getAIStatus);
 
-// Task 1: AI Resume Analysis Prototype
-router.post('/analyze-resume', analyzeResume);
+// Task 1: AI Resume Analysis Prototype (RBAC permission + quota check)
+router.post('/analyze-resume', requirePermission(PERMISSIONS.AI_RESUME_ANALYZE), enforceAIQuota, analyzeResume);
 router.post(
   '/analyze-resume-pdf',
+  requirePermission(PERMISSIONS.AI_RESUME_ANALYZE),
+  enforceAIQuota,
   uploadPDF.single('resume'),
   handleUploadError,
   analyzeResumePDF
 );
 
-// Task 1: Job-Description Processing & JD-Resume Matching Prototype
-router.post('/parse-jd', parseJobDescription);
-router.post('/match-jd', matchResumeToJD);
+// Task 1: Job-Description Processing & JD-Resume Matching Prototype (RBAC permission + quota check)
+router.post('/parse-jd', requirePermission(PERMISSIONS.AI_JD_MATCH), parseJobDescription);
+router.post('/match-jd', requirePermission(PERMISSIONS.AI_JD_MATCH), enforceAIQuota, matchResumeToJD);
 router.post(
   '/match-jd-pdf',
+  requirePermission(PERMISSIONS.AI_JD_MATCH),
+  enforceAIQuota,
   uploadPDF.single('resume'),
   handleUploadError,
   matchResumePDFToJD
