@@ -1,0 +1,209 @@
+// This is your Prisma schema file
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Plan enum for subscription tiers
+enum Plan {
+  BASIC       // Free - 1 AI match trial
+  BASIC_PLUS  // ₹10 - All jobs + 3 AI matches
+  AI          // ₹20 - Everything + 5 AI matches
+  PRO_PLUS    // ₹30 - Everything + 6 AI matches
+  ULTIMATE    // ₹50 - Unlimited AI matches + LaTeX resume generation
+}
+
+// User model for authentication and subscription
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  password        String?   // Optional for Google OAuth users
+  name            String?
+  googleId        String?   @unique // Google OAuth ID
+  authProvider    String    @default("local") // "local" or "google"
+  role            String    @default("USER") // "USER" or "ADMIN"
+  plan            Plan      @default(BASIC) // Current subscription plan
+  paymentVerified Boolean   @default(false) // Admin verified payment
+  paidAt          DateTime? // When payment was verified
+  expiresAt       DateTime? // When subscription expires (30 days after paidAt)
+  
+  // Profile fields for AxonApply™
+  phone           String?
+  city            String?
+  country         String?   @default("India")
+  linkedin        String?
+  portfolio       String?
+  experienceYears Int?
+  currentCompany  String?
+  currentTitle    String?
+  
+  // Extended profile fields for AxonApply™ form filling
+  address         String?   // Full street address
+  state           String?   // State / province
+  zipCode         String?   // Zip / postal code
+  gender          String?   // Male / Female / Other / Prefer not to say
+  dateOfBirth     String?   // DOB string (YYYY-MM-DD)
+  nationality     String?   // Nationality
+  
+  // Education
+  highestEducation String?  // e.g., "Bachelor's", "Master's", "PhD"
+  university       String?  // University / College name
+  graduationYear   Int?     // Year of graduation
+  major            String?  // Field of study / Major
+  gpa              String?  // GPA string (e.g., "3.8/4.0")
+  
+  // Work details
+  noticePeriod     String?  // e.g., "30 days", "Immediate"
+  expectedSalary   String?  // e.g., "12 LPA", "$80,000"
+  currentSalary    String?  // Current salary
+  skills           String?  // Comma-separated skills
+  
+  // Work authorization & preferences
+  workAuthorization  String?  // e.g., "Citizen", "H1B", "Work Permit"
+  willingToRelocate  Boolean? // Whether willing to relocate
+  remotePreference   String?  // "Remote", "Onsite", "Hybrid"
+  preferredLocations String?  // Comma-separated preferred locations
+  preferredRoles     String?  // Comma-separated preferred role titles
+  
+  // Links
+  github          String?
+  twitter         String?
+  website         String?
+  
+  // Resume for AI Job Matching
+  resumeText      String?   // Extracted text from uploaded resume PDF
+  resumeUploadedAt DateTime? // When resume was last uploaded
+  aiMatchCount    Int       @default(0) // Number of AI matches used
+  aiMatchResetAt  DateTime? // When AI match count was last reset (on plan upgrade)
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  payments        Payment[]
+  savedJobs       SavedJob[]
+  applications    JobApplication[]
+  axonApplyEvents AxonApplyEvent[]
+  paymentRequests PaymentRequest[]
+}
+
+// Job model for storing scraped job listings
+model Job {
+  id              String   @id @default(uuid())
+  title           String
+  company         String
+  location        String
+  experience      String?
+  salary          String?
+  description     String?
+  source          String   // Where the job was scraped from (Arbeitnow, TheMuse, etc.)
+  url             String   @unique // Unique URL to prevent duplicates
+  verified        Boolean  @default(true)
+  type            String?  // FULL_TIME, INTERNSHIP, PART_TIME, CONTRACT
+  category        String?  // SOFTWARE, DATA, AI_ML, NON_TECH
+  isIndiaEligible Boolean  @default(false) // India or Remote eligible
+  isRemote        Boolean  @default(false) // Remote job
+  postedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  savedBy      SavedJob[]
+  applications JobApplication[]
+}
+
+// SavedJob model for user's saved/bookmarked jobs
+model SavedJob {
+  id        String   @id @default(uuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+}
+
+// Payment model for UPI transactions with UTR verification
+model Payment {
+  id              String   @id @default(uuid())
+  userId          String
+  utr             String   @unique // 12-digit UTR number
+  amount          Int      // Amount in rupees (10, 20, or 30)
+  plan            String   // "BASIC_PLUS", "AI", or "PRO_PLUS"
+  status          String   @default("pending") // pending, verified, rejected
+  method          String   @default("upi")
+  rejectionReason String?  // Reason if rejected
+  verifiedAt      DateTime?
+  verifiedBy      String?  // Admin who verified
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Job Application Tracker model
+model JobApplication {
+  id        String   @id @default(uuid())
+  userId    String
+  jobId     String
+  status    String   @default("APPLIED") // APPLIED, INTERVIEW, OFFER, REJECTED
+  notes     String?
+  appliedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+}
+
+// AxonApply Application Events (extension-based apply tracking)
+model AxonApplyEvent {
+  id             String   @id @default(uuid())
+  userId         String
+  jobTitle       String
+  company        String
+  platform       String   // e.g., Greenhouse, Lever, Company Site
+  jobUrl         String   // unique per user for idempotency
+  resumeVersion  String?  // resume name/version used
+  status         String   @default("PENDING") // APPLIED, SKIPPED, PENDING
+  decision       String?  // APPLY | SKIP | ASK_USER
+  reasonCodes    Json?    // array of reason codes
+  notes          String?
+  appliedAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobUrl])
+}
+
+// PaymentRequest model for QR-based payment system
+model PaymentRequest {
+  id        String   @id @default(uuid())
+  userId    String
+  plan      String   // BASIC_PLUS | AI | PRO_PLUS
+  amount    Int      // Amount in rupees (10, 20, or 30)
+  utr       String?  // Optional UTR submitted by user
+  status    String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  rejectionReason String?
+  approvedBy      String?  // Admin who approved
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Admin Settings for storing QR code path and other settings
+model AdminSettings {
+  id        String   @id @default(uuid())
+  key       String   @unique // e.g., "payment_qr_url"
+  value     String   // e.g., "/uploads/admin-qr.png"
+  updatedAt DateTime @updatedAt
+}
