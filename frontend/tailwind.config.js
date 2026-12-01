@@ -6,6 +6,10 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        serif: ['"Instrument Serif"', 'Georgia', 'Cambria', '"Times New Roman"', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+      },
       colors: {
         // Custom colors matching the new Deep Black & Violet Blue palette
         // Deep Black: #0B0B0F | Violet Blue: #6870FF | Soft White: #F4F6FF | Cool Gray: #8A8F98

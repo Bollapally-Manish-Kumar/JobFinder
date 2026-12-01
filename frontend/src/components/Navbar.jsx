@@ -1,282 +1,243 @@
 /**
- * Navbar Component - Modern floating navbar with glassmorphism
+ * Navbar Component - Crisp editorial top navigation with scroll-progress hairline
+ * Palette: Deep Black (#0B0B0F) | Violet Blue (#6870FF) | Soft White (#F4F6FF) | Cool Gray (#8A8F98)
  */
 
-import { Link } from 'react-router-dom';
-import { Menu, X, Sparkles, ChevronDown, Brain, Wrench, Rocket, FileText } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X, ArrowUpRight, Sparkles } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import useAuthStore from '../hooks/useAuthStore';
+import { SNAPPY_SPRING, EDITORIAL_EASE } from './LandingMotion';
 
 function Navbar() {
   const { user, token } = useAuthStore();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [productsOpen, setProductsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const productsRef = useRef(null);
 
-  const isLoggedIn = token && user;
+  const isLoggedIn = Boolean(token && user);
+  const isHome = location.pathname === '/';
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      setScrolled(window.scrollY > 16);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (productsRef.current && !productsRef.current.contains(event.target)) {
-        setProductsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const navItems = [
+    { label: 'Top Jobs', to: '/dashboard', isHash: false },
+    { label: 'Resume', to: '/resume-builder', isHash: false },
+    { label: 'AI Match', to: '/ai-match', isHash: false },
+    { label: 'Pricing', to: isHome ? '#pricing' : '/#pricing', isHash: isHome },
+  ];
 
   return (
-    <nav className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-5xl transition-all duration-500 ${scrolled ? 'top-2' : 'top-4'
-      }`}>
-      {/* Thin glowing orange border wrapper */}
-      <div className="relative">
-        <div className="absolute -inset-[0.5px] bg-orange-400/40 rounded-full" />
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? 'bg-[#0B0B0F]/90 backdrop-blur-md border-b border-white/[0.06] py-3.5'
+          : 'bg-transparent py-5 sm:py-6'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-4">
+        {/* Left: Minimalist Mark / Domain Handle */}
+        <Link to="/" className="flex items-center gap-3 group shrink-0">
+          <motion.div
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.96 }}
+            transition={SNAPPY_SPRING}
+            className="w-8 h-8 rounded-lg border border-white/15 overflow-hidden group-hover:border-[#6870FF]/70 transition-colors"
+          >
+            <img
+              src="/logo.png"
+              alt="GoAxonAI"
+              className="w-full h-full object-cover"
+            />
+          </motion.div>
+          <div className="flex items-center gap-2 text-sm tracking-tight">
+            <span className="text-[#8A8F98] font-light">/</span>
+            <span className="text-[#F4F6FF] font-medium group-hover:text-[#6870FF] transition-colors">
+              goaxonai.in
+            </span>
+          </div>
+        </Link>
 
-        {/* Main navbar - Glassmorphism */}
-        <div className={`relative bg-dark-900/60 backdrop-blur-xl rounded-full px-4 sm:px-6 py-2.5 sm:py-3 transition-all duration-300 ${scrolled ? 'bg-dark-900/80' : ''
-          }`}>
-
-          <div className="flex items-center justify-between">
-            {/* Logo - No glow */}
-            <Link to="/" className="flex items-center gap-2 group">
-              <img src="/logo.png" alt="GoAxonAI Logo" className="w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-105 transition-transform duration-300" />
-              <span className="text-base sm:text-lg font-bold text-white group-hover:text-orange-400 transition-colors duration-300">
-                GoAxon<span className="text-orange-500">AI</span>
-              </span>
-            </Link>
-
-            {/* Navigation links - Desktop */}
-            <div className="hidden md:flex items-center gap-1 bg-dark-800/40 backdrop-blur-md rounded-full px-1.5 py-1 border border-dark-700/30">
-              {/* Products Dropdown */}
-              <div className="relative" ref={productsRef}>
-                <button
-                  onClick={() => setProductsOpen(!productsOpen)}
-                  className="px-4 py-1.5 rounded-full text-sm font-medium text-dark-300 hover:text-white hover:bg-dark-700/50 transition-all duration-200 flex items-center gap-1"
+        {/* Center: Dot-separated editorial links */}
+        <nav className="hidden md:flex items-center gap-3 text-[13px] font-medium text-[#8A8F98]">
+          {navItems.map((item, idx) => (
+            <div key={item.label} className="flex items-center gap-3">
+              {item.isHash ? (
+                <a
+                  href={item.to}
+                  className="hover:text-[#F4F6FF] transition-colors duration-200"
                 >
-                  Products
-                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${productsOpen ? 'rotate-180' : ''}`} />
-                </button>
-                
-                {/* Dropdown Menu */}
-                {productsOpen && (
-                  <div className="absolute top-full left-0 mt-3 w-80 bg-dark-900/95 backdrop-blur-xl rounded-2xl border border-dark-700/50 shadow-2xl shadow-black/50 p-4 z-50">
-                    <div className="space-y-1">
-                      {/* AxonMatch */}
-                      <Link
-                        to="/ai-match"
-                        onClick={() => setProductsOpen(false)}
-                        className="flex items-start gap-3 p-3 rounded-xl hover:bg-dark-800/50 transition-colors group"
-                      >
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0">
-                          <Brain className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <h4 className="text-white font-semibold text-sm group-hover:text-orange-400 transition-colors">AxonMatch™</h4>
-                          <p className="text-dark-400 text-xs mt-0.5">AI-powered job matching based on your skills and preferences.</p>
-                        </div>
-                      </Link>
-                      
-                      {/* AxonResume */}
-                      <Link
-                        to="/resume-builder"
-                        onClick={() => setProductsOpen(false)}
-                        className="flex items-start gap-3 p-3 rounded-xl hover:bg-dark-800/50 transition-colors group"
-                      >
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center flex-shrink-0">
-                          <FileText className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <h4 className="text-white font-semibold text-sm group-hover:text-orange-400 transition-colors">AxonResume™</h4>
-                          <p className="text-dark-400 text-xs mt-0.5">ATS-optimized resume builder with AI assistance.</p>
-                        </div>
-                      </Link>
-                      
-                      {/* AxonApply - Coming Soon */}
-                      <Link
-                        to="/axon-apply"
-                        onClick={() => setProductsOpen(false)}
-                        className="flex items-start gap-3 p-3 rounded-xl hover:bg-dark-800/50 transition-colors group"
-                      >
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-yellow-500 flex items-center justify-center flex-shrink-0">
-                          <Rocket className="w-5 h-5 text-white" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-white font-semibold text-sm group-hover:text-orange-400 transition-colors">AxonApply™</h4>
-                            <span className="text-[10px] font-bold bg-orange-500 text-black px-2 py-0.5 rounded-full">Coming Soon</span>
-                          </div>
-                          <p className="text-dark-400 text-xs mt-0.5">One-click job applications with AI auto-fill.</p>
-                        </div>
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <a
-                href="#how-it-works"
-                className="px-4 py-1.5 rounded-full text-sm font-medium text-dark-300 hover:text-white hover:bg-dark-700/50 transition-all duration-200"
-              >
-                About
-              </a>
-              <a
-                href="#pricing"
-                className="px-4 py-1.5 rounded-full text-sm font-medium text-dark-300 hover:text-white hover:bg-dark-700/50 transition-all duration-200"
-              >
-                Pricing
-              </a>
-              <Link
-                to="/disclaimer"
-                className="px-4 py-1.5 rounded-full text-sm font-medium text-dark-300 hover:text-white hover:bg-dark-700/50 transition-all duration-200"
-              >
-                Contact
-              </Link>
-            </div>
-
-            {/* Auth buttons - Desktop (solid colors, no gradient) */}
-            <div className="hidden sm:flex items-center gap-2">
-              {isLoggedIn ? (
-                <Link
-                  to="/dashboard"
-                  className="px-5 py-2 rounded-full bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 transition-colors duration-200 flex items-center gap-2"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Dashboard
-                </Link>
+                  {item.label}
+                </a>
               ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="px-4 py-2 rounded-full text-sm font-medium text-dark-300 hover:text-white hover:bg-dark-800/50 transition-all duration-200"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="px-5 py-2 rounded-full bg-orange-500 text-white text-sm font-semibold hover:bg-orange-600 transition-colors duration-200"
-                  >
-                    Get Started
-                  </Link>
-                </>
+                <Link
+                  to={item.to}
+                  className="hover:text-[#F4F6FF] transition-colors duration-200"
+                >
+                  {item.label}
+                </Link>
+              )}
+              {idx < navItems.length - 1 && (
+                <span className="w-1 h-1 rounded-full bg-[#8A8F98]/40" aria-hidden="true" />
               )}
             </div>
+          ))}
+        </nav>
 
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="sm:hidden p-2 text-dark-400 hover:text-white hover:bg-dark-800/40 rounded-full transition-colors duration-200"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
+        {/* Right: Login + Circular Action + Solid CTA */}
+        <div className="hidden sm:flex items-center gap-3 shrink-0">
+          {isLoggedIn ? (
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} transition={SNAPPY_SPRING}>
+              <Link
+                to="/dashboard"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#6870FF] text-[#F4F6FF] text-xs font-semibold tracking-tight hover:bg-[#5258E8] transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Open Dashboard
+              </Link>
+            </motion.div>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="px-3 py-2 text-[13px] font-medium text-[#F4F6FF]/85 hover:text-[#F4F6FF] transition-colors"
+              >
+                Login
+              </Link>
+              <motion.div whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }} transition={SNAPPY_SPRING}>
+                <Link
+                  to="/axon-apply"
+                  title="Explore AxonApply™"
+                  aria-label="Explore AxonApply"
+                  className="w-9 h-9 rounded-full bg-[#16171F] border border-white/10 flex items-center justify-center text-[#F4F6FF] hover:border-[#6870FF]/60 hover:text-[#6870FF] transition-colors"
+                >
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </motion.div>
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} transition={SNAPPY_SPRING}>
+                <Link
+                  to="/register"
+                  className="inline-block px-5 py-2.5 rounded-xl bg-[#F4F6FF] text-[#0B0B0F] text-xs font-semibold tracking-tight hover:bg-[#6870FF] hover:text-[#F4F6FF] transition-colors duration-200"
+                >
+                  Get Started — It&apos;s Free
+                </Link>
+              </motion.div>
+            </>
+          )}
         </div>
+
+        {/* Mobile menu toggle */}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.92 }}
+          transition={SNAPPY_SPRING}
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-label="Toggle navigation menu"
+          className="sm:hidden p-2 rounded-xl border border-white/10 bg-[#16171F] text-[#F4F6FF]"
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </motion.button>
       </div>
 
-      {/* Mobile menu - Glassmorphism dropdown */}
-      <div className={`sm:hidden absolute top-full left-0 right-0 mt-2 transition-all duration-300 ${mobileMenuOpen
-        ? 'opacity-100 translate-y-0 pointer-events-auto'
-        : 'opacity-0 -translate-y-4 pointer-events-none'
-        }`}>
-        <div className="relative">
-          <div className="absolute -inset-[0.5px] bg-orange-400/30 rounded-2xl" />
-          <div className="relative bg-dark-900/80 backdrop-blur-xl rounded-2xl p-4 border border-dark-700/20">
+      {/* Subtle 2px scroll-progress hairline on landing page */}
+      {isHome && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#6870FF] pointer-events-none"
+        />
+      )}
+
+      {/* Animated Mobile Dropdown */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+            className="sm:hidden mt-3 mx-5 rounded-2xl bg-[#12131A] border border-white/10 p-4 shadow-2xl shadow-black/60"
+          >
             <div className="flex flex-col gap-1">
-              {/* Products Section */}
-              <div className="px-4 py-2 text-xs font-bold text-dark-500 uppercase tracking-wider">Products</div>
-              <Link
-                to="/ai-match"
-                className="px-4 py-3 rounded-xl text-dark-300 hover:text-white hover:bg-dark-800/50 transition-colors duration-200 text-sm font-medium flex items-center gap-3"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Brain className="w-4 h-4 text-purple-400" />
-                AxonMatch™
-              </Link>
-              <Link
-                to="/resume-builder"
-                className="px-4 py-3 rounded-xl text-dark-300 hover:text-white hover:bg-dark-800/50 transition-colors duration-200 text-sm font-medium flex items-center gap-3"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <FileText className="w-4 h-4 text-blue-400" />
-                AxonResume™
-              </Link>
+              {navItems.map((item) =>
+                item.isHash ? (
+                  <a
+                    key={item.label}
+                    href={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="px-3 py-2.5 rounded-xl text-sm font-medium text-[#8A8F98] hover:text-[#F4F6FF] hover:bg-white/[0.04] transition-colors"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="px-3 py-2.5 rounded-xl text-sm font-medium text-[#8A8F98] hover:text-[#F4F6FF] hover:bg-white/[0.04] transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                )
+              )}
               <Link
                 to="/axon-apply"
-                className="px-4 py-3 rounded-xl text-dark-300 hover:text-white hover:bg-dark-800/50 transition-colors duration-200 text-sm font-medium flex items-center gap-3"
                 onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2.5 rounded-xl text-sm font-medium text-[#8A8F98] hover:text-[#F4F6FF] hover:bg-white/[0.04] transition-colors flex items-center justify-between"
               >
-                <Rocket className="w-4 h-4 text-orange-400" />
-                AxonApply™
-                <span className="text-[10px] font-bold bg-orange-500 text-black px-2 py-0.5 rounded-full ml-auto">Soon</span>
+                <span>AxonApply™</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#6870FF]/15 text-[#868DFF]">
+                  Soon
+                </span>
               </Link>
 
-              <div className="h-px bg-dark-700/50 my-2" />
-
-              <a
-                href="#how-it-works"
-                className="px-4 py-3 rounded-xl text-dark-300 hover:text-white hover:bg-dark-800/50 transition-colors duration-200 text-sm font-medium"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                About
-              </a>
-              <a
-                href="#pricing"
-                className="px-4 py-3 rounded-xl text-dark-300 hover:text-white hover:bg-dark-800/50 transition-colors duration-200 text-sm font-medium"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Pricing
-              </a>
-              <Link
-                to="/disclaimer"
-                className="px-4 py-3 rounded-xl text-dark-300 hover:text-white hover:bg-dark-800/50 transition-colors duration-200 text-sm font-medium"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Contact
-              </Link>
-
-              <div className="h-px bg-dark-700/50 my-2" />
+              <div className="h-px bg-white/[0.08] my-2" />
 
               {isLoggedIn ? (
                 <Link
                   to="/dashboard"
-                  className="px-4 py-3 rounded-xl bg-orange-500 text-white text-center text-sm font-semibold hover:bg-orange-600 transition-colors duration-200 flex items-center justify-center gap-2"
                   onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-3 rounded-xl bg-[#6870FF] text-[#F4F6FF] text-center text-sm font-semibold"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  Dashboard
+                  Open Dashboard
                 </Link>
               ) : (
                 <div className="flex flex-col gap-2">
                   <Link
                     to="/login"
-                    className="px-4 py-3 rounded-xl text-dark-300 hover:text-white text-center text-sm font-medium border border-dark-700/50 hover:bg-dark-800/50 transition-colors duration-200"
                     onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-2.5 rounded-xl border border-white/10 text-[#F4F6FF] text-center text-sm font-medium"
                   >
                     Login
                   </Link>
                   <Link
                     to="/register"
-                    className="px-4 py-3 rounded-xl bg-orange-500 text-white text-center text-sm font-semibold hover:bg-orange-600 transition-colors duration-200"
                     onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-2.5 rounded-xl bg-[#F4F6FF] text-[#0B0B0F] text-center text-sm font-semibold"
                   >
-                    Get Started
+                    Get Started — It&apos;s Free
                   </Link>
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      </div>
-    </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
   );
 }
 
