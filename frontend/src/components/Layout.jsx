@@ -17,7 +17,6 @@ import {
   ClipboardList,
   Sparkles,
   Shield,
-  User,
   ChevronRight,
   Bell,
   Settings,
@@ -44,7 +43,6 @@ const accountNav = [
   { name: 'Saved Jobs', href: '/saved-jobs', icon: Bookmark },
   { name: 'My Applications', href: '/my-applications', icon: ClipboardList },
   { name: 'RBAC & Trust Center', href: '/usage-center', icon: BadgeCheck },
-  { name: 'Profile', href: '/profile', icon: User },
   { name: 'Pricing', href: '/payment', icon: CreditCard },
 ];
 
@@ -53,32 +51,13 @@ const ADMIN_EMAIL = 'admin@jobfinder.com';
 
 function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [switchingRole, setSwitchingRole] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout, updateUser } = useAuthStore();
+  const { user, logout } = useAuthStore();
 
   const handleLogout = () => {
     logout();
     navigate('/');
-  };
-
-  const handleToggleRole = async () => {
-    if (switchingRole) return;
-    setSwitchingRole(true);
-    try {
-      const nextRole = user?.role === 'ADMIN' ? 'USER' : 'ADMIN';
-      const { default: api } = await import('../services/api');
-      const res = await api.post('/auth/switch-role', { role: nextRole });
-      if (res.data?.user) {
-        updateUser(res.data.user);
-        toast.success(`Switched RBAC Role to ${nextRole}`);
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to switch role');
-    } finally {
-      setSwitchingRole(false);
-    }
   };
 
   return (
@@ -263,54 +242,53 @@ function Layout({ children }) {
 
         {/* Bottom User Section - Floating Card with RBAC Role Badge & Switcher */}
         <div className="absolute bottom-3 left-4 right-4">
-          <div className="bg-dark-800/80 backdrop-blur-md border border-dark-700/70 rounded-2xl p-3 space-y-2 transition-colors">
-            <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-lg ${
-                user?.role === 'ADMIN'
-                  ? 'bg-gradient-to-tr from-[#6870FF] to-emerald-500 ring-2 ring-[#6870FF]/50'
-                  : 'bg-gradient-to-tr from-[#6870FF] to-[#4146C8]'
-              }`}>
-                {user?.name?.charAt(0) || 'U'}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-semibold text-white truncate">{user?.name || 'User'}</span>
-                  <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase ${
-                    user?.role === 'ADMIN'
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                      : 'bg-primary-500/20 text-primary-300 border border-primary-500/30'
-                  }`}>
-                    {user?.role === 'ADMIN' ? 'ADMIN' : 'USER'}
-                  </span>
+          <div className={`bg-dark-800/80 backdrop-blur-md border rounded-2xl p-3 space-y-2 transition-colors ${
+            location.pathname === '/profile'
+              ? 'border-[#6870FF]/60 shadow-lg shadow-[#6870FF]/10'
+              : 'border-dark-700/70'
+          }`}>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/profile"
+                onClick={() => setSidebarOpen(false)}
+                title="View Profile"
+                className="flex items-center gap-3 min-w-0 flex-1 rounded-xl p-1 -m-1 hover:bg-white/[0.04] transition-colors group"
+              >
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-lg flex-shrink-0 transition-transform group-hover:scale-105 ${
+                  user?.role === 'ADMIN'
+                    ? 'bg-gradient-to-tr from-[#6870FF] to-emerald-500 ring-2 ring-[#6870FF]/50 group-hover:ring-[#6870FF]'
+                    : 'bg-gradient-to-tr from-[#6870FF] to-[#4146C8] group-hover:ring-2 group-hover:ring-[#6870FF]/60'
+                }`}>
+                  {user?.name?.charAt(0) || 'U'}
                 </div>
-                <div className="text-xs text-dark-400 truncate">
-                  {user?.role === 'ADMIN'
-                    ? 'Full Unrestricted Access'
-                    : `${user?.plan || 'BASIC'} Tier • RBAC`}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-semibold text-white group-hover:text-[#6870FF] transition-colors truncate">
+                      {user?.name || 'User'}
+                    </span>
+                    <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase flex-shrink-0 ${
+                      user?.role === 'ADMIN'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                        : 'bg-primary-500/20 text-primary-300 border border-primary-500/30'
+                    }`}>
+                      {user?.role === 'ADMIN' ? 'ADMIN' : 'USER'}
+                    </span>
+                  </div>
+                  <div className="text-xs text-dark-400 truncate">
+                    {user?.role === 'ADMIN'
+                      ? 'Full Unrestricted Access'
+                      : `${user?.plan || 'BASIC'} Tier • RBAC`}
+                  </div>
                 </div>
-              </div>
+              </Link>
               <button
                 onClick={handleLogout}
-                className="p-1.5 text-dark-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                className="p-1.5 text-dark-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors flex-shrink-0"
                 title="Sign out"
               >
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={handleToggleRole}
-              disabled={switchingRole}
-              className="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-semibold bg-dark-900/90 hover:bg-primary-500/20 border border-dark-700 hover:border-primary-500/40 text-dark-200 hover:text-[#F4F6FF] flex items-center justify-center gap-1.5 transition-all"
-            >
-              <Shield className="w-3.5 h-3.5 text-primary-400" />
-              {switchingRole
-                ? 'Switching RBAC Role...'
-                : user?.role === 'ADMIN'
-                  ? 'Switch to USER Role (RBAC Test)'
-                  : 'Switch to ADMIN Role (Full Access)'}
-            </button>
           </div>
         </div>
 

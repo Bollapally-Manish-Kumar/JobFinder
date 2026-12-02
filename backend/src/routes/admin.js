@@ -12,6 +12,7 @@ import {
   deleteJob
 } from '../controllers/adminJobController.js';
 import { runAllScrapers } from '../scrapers/runAll.js';
+import { ingestFromBoardUrl, getIngestionTelemetry } from '../services/jobIngestionEngine.js';
 import prisma from '../utils/prisma.js';
 import { getScrapingState, runTrackedScrapers } from '../utils/scrapingState.js';
 
@@ -77,9 +78,10 @@ router.get('/scraping/status', async (req, res) => {
         hoursSinceLastSync,
         jobsAddedLast24h: recentJobs,
         jobsAddedLast2h: veryRecentJobs,
-        nextScheduledRun: 'Every 2 hours (0 */2 * * *)',
+        nextScheduledRun: 'Tier-1 ATS + Workday every 4h · Quota APIs daily 06:00 IST',
         serverTime: new Date().toISOString(),
-        runState: scrapingRunState
+        runState: scrapingRunState,
+        engineTelemetry: getIngestionTelemetry()
       }
     });
   } catch (error) {
@@ -87,31 +89,65 @@ router.get('/scraping/status', async (req, res) => {
   }
 });
 
-// Manually trigger scraping
+// Manually trigger job ingestion (supports mode: 'all' | 'tier1' | 'workday' | 'quota')
 router.post('/scraping/trigger', async (req, res) => {
   try {
     const currentState = getScrapingState();
     if (currentState.isRunning) {
       return res.status(409).json({
         success: false,
-        error: 'Scraping already running',
+        error: 'Job ingestion already running',
         status: currentState
       });
     }
 
+    const allowedModes = ['all', 'tier1', 'workday', 'quota'];
+    const mode = allowedModes.includes(req.body?.mode) ? req.body.mode : 'all';
+
     res.json({
       success: true,
-      message: 'Scraping started in background.',
+      message: `Job ingestion (${mode}) started in background.`,
+      mode,
       startedAt: new Date().toISOString()
     });
 
-    runTrackedScrapers(runAllScrapers, 'manual').then(({ result }) => {
-      console.log(`✅ Manual scraping completed. Saved ${result?.totalSaved || 0} jobs.`);
-    }).catch(err => {
-      console.error('❌ Manual scraping failed:', err.message);
+    runTrackedScrapers(
+      () => runAllScrapers({ mode, forceQuota: mode === 'quota' || Boolean(req.body?.forceQuota) }),
+      `manual-${mode}`
+    )
+      .then(({ result }) => {
+        console.log(`✅ Manual ingestion (${mode}) completed. Saved ${result?.totalSaved || 0} jobs.`);
+      })
+      .catch((err) => {
+        console.error(`❌ Manual ingestion (${mode}) failed:`, err.message);
+      });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to trigger job ingestion', message: error.message });
+  }
+});
+
+// On-demand ATS board ingestion — paste any Greenhouse, Lever, Ashby, SmartRecruiters, or Workday URL
+router.post('/ingest-board', async (req, res) => {
+  try {
+    const { url, companyName } = req.body || {};
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'Career portal URL is required (Greenhouse, Lever, Ashby, SmartRecruiters, or Workday).'
+      });
+    }
+
+    const summary = await ingestFromBoardUrl(url, companyName || '');
+    res.json({
+      success: true,
+      message: `Ingested ${summary.saved} new jobs from ${summary.company} (${summary.provider}).`,
+      summary
     });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to trigger scraping', message: error.message });
+    res.status(400).json({
+      success: false,
+      error: error.message || 'Failed to ingest board URL'
+    });
   }
 });
 

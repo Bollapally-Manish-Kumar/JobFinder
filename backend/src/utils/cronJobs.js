@@ -5,7 +5,7 @@
  */
 
 import cron from 'node-cron';
-import { runAllScrapers } from '../scrapers/runAll.js';
+import { runAllScrapers, runFreeUnlimitedSync, runQuotaManagedSync } from '../scrapers/runAll.js';
 import { runTrackedScrapers } from './scrapingState.js';
 
 /**
@@ -14,28 +14,45 @@ import { runTrackedScrapers } from './scrapingState.js';
 export function initializeCronJobs() {
   console.log('📅 Initializing cron jobs...');
 
-  // Run job scraper every 2 hours
-  cron.schedule('0 */2 * * *', async () => {
+  // Tier 1: Free unlimited ATS & public JSON feeds every 4 hours
+  cron.schedule('0 */4 * * *', async () => {
     const timestamp = new Date().toISOString();
-    console.log(`\n🔄 [${timestamp}] Starting scheduled job scraping...`);
-    
+    console.log(`\n🔄 [${timestamp}] Starting scheduled Tier-1 ATS & public feed sync...`);
+
     try {
-      await runTrackedScrapers(runAllScrapers, 'scheduled');
-      console.log(`✅ [${timestamp}] Scheduled job scraping completed successfully`);
+      await runTrackedScrapers(runFreeUnlimitedSync, 'scheduled-ats');
+      console.log(`✅ [${timestamp}] Tier-1 job sync completed successfully`);
     } catch (error) {
-      console.error(`❌ [${timestamp}] Scheduled job scraping failed:`, error.message);
+      console.error(`❌ [${timestamp}] Tier-1 job sync failed:`, error.message);
     }
   }, {
-    timezone: "Asia/Kolkata" // Adjust to your timezone
+    timezone: 'Asia/Kolkata'
   });
 
-  console.log('✅ Cron job scheduled: Job scraping every 2 hours');
+  console.log('✅ Cron job scheduled: Free ATS & public job sync every 4 hours');
 
-  // Delete old jobs every day at midnight
+  // Tier 2: Quota-managed aggregator APIs (Adzuna, JSearch, Jooble) once daily at 06:00 IST
+  cron.schedule('0 6 * * *', async () => {
+    const timestamp = new Date().toISOString();
+    console.log(`\n🔄 [${timestamp}] Starting daily quota-managed aggregator sync...`);
+
+    try {
+      await runTrackedScrapers(runQuotaManagedSync, 'scheduled-quota');
+      console.log(`✅ [${timestamp}] Daily aggregator sync completed successfully`);
+    } catch (error) {
+      console.error(`❌ [${timestamp}] Daily aggregator sync failed:`, error.message);
+    }
+  }, {
+    timezone: 'Asia/Kolkata'
+  });
+
+  console.log('✅ Cron job scheduled: Quota-managed aggregator sync daily at 06:00 IST');
+
+  // Delete unreferenced old jobs every day at midnight
   cron.schedule('0 0 * * *', async () => {
     const timestamp = new Date().toISOString();
     console.log(`\n🗑️ [${timestamp}] Starting old job cleanup...`);
-    
+
     try {
       await deleteOldJobs();
       console.log(`✅ [${timestamp}] Old job cleanup completed successfully`);
@@ -43,63 +60,40 @@ export function initializeCronJobs() {
       console.error(`❌ [${timestamp}] Old job cleanup failed:`, error.message);
     }
   }, {
-    timezone: "Asia/Kolkata"
+    timezone: 'Asia/Kolkata'
   });
 
-  console.log('✅ Cron job scheduled: Delete jobs older than 7 days (daily at midnight)');
+  console.log('✅ Cron job scheduled: Cleanup stale unreferenced jobs older than 14 days (daily at midnight)');
 
-  // Optional: Run immediately on startup if jobs are stale (older than 2 hours)
+  // Optional: Run immediately on startup if jobs are stale (older than 4 hours)
   checkAndRunIfStale();
-  
+
   // Also clean up old jobs on startup
   deleteOldJobs();
 }
 
 /**
- * Delete jobs older than 7 days
+ * Delete unreferenced jobs older than 14 days (preserves jobs users have saved or applied to)
  */
 async function deleteOldJobs() {
   try {
     const prisma = (await import('../utils/prisma.js')).default;
-    
-    // Calculate date 7 days ago
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    
-    // First, delete related SavedJobs for old jobs
-    const oldJobs = await prisma.job.findMany({
-      where: { createdAt: { lt: sevenDaysAgo } },
-      select: { id: true }
-    });
-    
-    const oldJobIds = oldJobs.map(j => j.id);
-    
-    if (oldJobIds.length === 0) {
-      console.log('✅ No old jobs to delete');
-      return;
-    }
-    
-    // Delete related saved jobs first
-    const deletedSavedJobs = await prisma.savedJob.deleteMany({
-      where: { jobId: { in: oldJobIds } }
-    });
-    
-    // Delete related applications
-    const deletedApplications = await prisma.jobApplication.deleteMany({
-      where: { jobId: { in: oldJobIds } }
-    });
-    
-    // Delete the old jobs
+
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 14);
+
     const deletedJobs = await prisma.job.deleteMany({
-      where: { createdAt: { lt: sevenDaysAgo } }
+      where: {
+        createdAt: { lt: cutoff },
+        savedBy: { none: {} },
+        applications: { none: {} }
+      }
     });
-    
-    console.log(`🗑️ Deleted ${deletedJobs.count} jobs older than 7 days`);
-    if (deletedSavedJobs.count > 0) {
-      console.log(`   └─ Also removed ${deletedSavedJobs.count} saved job references`);
-    }
-    if (deletedApplications.count > 0) {
-      console.log(`   └─ Also removed ${deletedApplications.count} application references`);
+
+    if (deletedJobs.count === 0) {
+      console.log('✅ No stale unreferenced jobs to delete');
+    } else {
+      console.log(`🗑️ Deleted ${deletedJobs.count} unreferenced jobs older than 14 days`);
     }
   } catch (error) {
     console.error('❌ Error deleting old jobs:', error.message);
@@ -107,13 +101,12 @@ async function deleteOldJobs() {
 }
 
 /**
- * Check if jobs are stale and run scraper if needed
+ * Check if jobs are stale and run sync if needed
  */
 async function checkAndRunIfStale() {
   try {
     const prisma = (await import('../utils/prisma.js')).default;
-    
-    // Get the most recent job by createdAt
+
     const latestJob = await prisma.job.findFirst({
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true }
@@ -126,11 +119,10 @@ async function checkAndRunIfStale() {
     }
 
     const hoursSinceLastSync = (Date.now() - latestJob.createdAt.getTime()) / (1000 * 60 * 60);
-    
-    // Run if jobs are older than 2 hours
-    if (hoursSinceLastSync > 2) {
-      console.log(`⏰ Jobs are ${Math.floor(hoursSinceLastSync)}h old. Running refresh...`);
-      await runTrackedScrapers(runAllScrapers, 'stale-check');
+
+    if (hoursSinceLastSync > 4) {
+      console.log(`⏰ Jobs are ${Math.floor(hoursSinceLastSync)}h old. Running Tier-1 refresh...`);
+      await runTrackedScrapers(runFreeUnlimitedSync, 'stale-check');
     } else {
       const minutesSinceLastSync = Math.floor(hoursSinceLastSync * 60);
       console.log(`✅ Jobs are fresh (${minutesSinceLastSync} minutes old)`);

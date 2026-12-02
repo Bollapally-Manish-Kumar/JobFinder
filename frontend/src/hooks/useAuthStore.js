@@ -65,6 +65,38 @@ const useAuthStore = create(
         }
       },
 
+      // Dedicated restricted admin login (/admins)
+      adminLogin: async (email, password, accessKey = '') => {
+        set({ isLoading: true, error: null });
+        try {
+          const response = await api.post('/auth/admin-login', {
+            email,
+            password,
+            ...(accessKey ? { accessKey } : {})
+          });
+          const { user, token } = response.data;
+          if (!user || !token || user.role !== 'ADMIN') {
+            throw new Error('Admin authorization failed');
+          }
+          set({
+            user,
+            token,
+            isLoading: false,
+            isAuthenticated: true
+          });
+          api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+          return { success: true };
+        } catch (error) {
+          const message =
+            error.response?.data?.error ||
+            error.response?.data?.message ||
+            error.message ||
+            'Admin login failed';
+          set({ error: message, isLoading: false });
+          return { success: false, error: message };
+        }
+      },
+
       // Register user
       register: async (email, password, name) => {
         set({ isLoading: true, error: null });

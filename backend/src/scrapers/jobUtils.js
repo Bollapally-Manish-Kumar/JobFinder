@@ -1,3 +1,109 @@
+import prisma from '../utils/prisma.js';
+import { normalizeJob } from './classifyJob.js';
+
+/**
+ * Strip HTML tags & decode common entities into clean plain text
+ */
+export function stripHtml(html = '') {
+  if (!html || typeof html !== 'string') return '';
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Normalized fingerprint for cross-source deduplication
+ */
+function buildJobFingerprint(title = '', company = '', location = '') {
+  const norm = (s) =>
+    String(s || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  return `${norm(company)}|${norm(title)}|${norm(location).slice(0, 24)}`;
+}
+
+/**
+ * Save normalized jobs to Prisma with URL + (company, title, location) deduplication
+ */
+export async function saveNormalizedJobs(rawJobs = [], sourceName = 'API') {
+  let saved = 0;
+  let skipped = 0;
+  const batchSeenUrls = new Set();
+  const batchSeenFingerprints = new Set();
+
+  // Preload recent fingerprints (last 7 days) once to avoid N+1 duplicate checks
+  const recentCutoff = new Date();
+  recentCutoff.setDate(recentCutoff.getDate() - 7);
+  const recentJobs = await prisma.job.findMany({
+    where: { createdAt: { gte: recentCutoff } },
+    select: { url: true, title: true, company: true, location: true }
+  });
+
+  const existingUrls = new Set(recentJobs.map((j) => j.url));
+  const existingFingerprints = new Set(
+    recentJobs.map((j) => buildJobFingerprint(j.title, j.company, j.location))
+  );
+
+  for (const rawJob of rawJobs) {
+    if (!rawJob?.url || !rawJob?.title) {
+      skipped++;
+      continue;
+    }
+
+    const url = String(rawJob.url).trim();
+    const fp = buildJobFingerprint(rawJob.title, rawJob.company, rawJob.location);
+
+    if (
+      batchSeenUrls.has(url) ||
+      existingUrls.has(url) ||
+      batchSeenFingerprints.has(fp) ||
+      existingFingerprints.has(fp)
+    ) {
+      skipped++;
+      continue;
+    }
+
+    batchSeenUrls.add(url);
+    batchSeenFingerprints.add(fp);
+
+    try {
+      const cleanDescription = stripHtml(rawJob.description || '');
+      const normalized = normalizeJob(
+        {
+          ...rawJob,
+          url,
+          description: cleanDescription,
+          experience: rawJob.experience || detectExperience(rawJob.title, cleanDescription)
+        },
+        sourceName
+      );
+
+      await prisma.job.create({ data: normalized });
+      existingUrls.add(url);
+      existingFingerprints.add(fp);
+      saved++;
+    } catch (error) {
+      if (error.code === 'P2002') {
+        skipped++;
+      } else {
+        console.error(`[${sourceName}] Error saving "${rawJob.title}": ${error.message}`);
+      }
+    }
+  }
+
+  return { saved, skipped };
+}
+
 // Job type detection based on title keywords
 export function detectJobType(title) {
   const titleLower = title.toLowerCase();

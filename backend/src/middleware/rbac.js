@@ -274,7 +274,7 @@ export const enforceAIQuota = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         error: 'RBAC Quota Limit Reached',
-        message: `You have used all ${rbac.quotas.aiMatchesLimit} AI operations allowed for your ${rbac.label}. Upgrade your plan or switch to ADMIN role in the RBAC Center to unlock unlimited access.`,
+        message: `You have used all ${rbac.quotas.aiMatchesLimit} AI operations allowed for your ${rbac.label}. Upgrade your plan to unlock higher limits.`,
         code: 'RBAC_QUOTA_EXCEEDED',
         currentRole: rbac.role,
         currentPlan: rbac.plan,

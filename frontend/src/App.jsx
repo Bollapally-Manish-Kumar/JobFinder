@@ -24,6 +24,7 @@ import AxonApplyInstall from './pages/AxonApplyInstall';
 import OAuthSuccess from './pages/OAuthSuccess';
 import AdminPayments from './pages/AdminPayments';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminLogin from './pages/AdminLogin';
 import Disclaimer from './pages/Disclaimer';
 import Profile from './pages/Profile';
 import SharedJob from './pages/SharedJob';
@@ -38,6 +39,17 @@ import SEO from './components/SEO';
 
 // Hooks
 import useAuthStore from './hooks/useAuthStore';
+
+function AdminRoute({ children }) {
+  const { isAuthenticated, user } = useAuthStore();
+  if (!isAuthenticated) {
+    return <Navigate to="/admins" replace />;
+  }
+  if (user?.role !== 'ADMIN') {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return children;
+}
 
 function App() {
   const { refreshUser, token } = useAuthStore();
@@ -204,27 +216,30 @@ function App() {
           }
         />
 
-        {/* Admin routes - Secret URL (not linked anywhere publicly) */}
+        {/* Restricted Admin Login Portal */}
+        <Route path="/admins" element={<AdminLogin />} />
+
+        {/* Admin routes - Restricted to authenticated ADMIN accounts */}
         <Route
           path="/manage-jfp-9030405493"
           element={
-            <ProtectedRoute>
+            <AdminRoute>
               <Layout>
                 <AdminPayments />
               </Layout>
-            </ProtectedRoute>
+            </AdminRoute>
           }
         />
 
-        {/* Admin Dashboard - New combined admin panel */}
+        {/* Admin Dashboard - Combined admin panel */}
         <Route
           path="/admin-dashboard"
           element={
-            <ProtectedRoute>
+            <AdminRoute>
               <Layout>
                 <AdminDashboard />
               </Layout>
-            </ProtectedRoute>
+            </AdminRoute>
           }
         />
 

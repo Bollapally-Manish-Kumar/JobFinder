@@ -6,7 +6,7 @@
 import express from 'express';
 import { body } from 'express-validator';
 import passport from 'passport';
-import { register, login, getProfile, updateProfile } from '../controllers/authController.js';
+import { register, login, adminLogin, getAdminLoginConfig, getProfile, updateProfile } from '../controllers/authController.js';
 import { authenticate } from '../middlewares/auth.js';
 import { getUserRBACProfile, RBAC_POLICY } from '../middleware/rbac.js';
 import prisma from '../utils/prisma.js';
@@ -46,6 +46,8 @@ const loginValidation = [
 // =====================
 router.post('/register', registerValidation, register);
 router.post('/login', loginValidation, login);
+router.get('/admin-config', getAdminLoginConfig);
+router.post('/admin-login', loginValidation, adminLogin);
 router.get('/profile', authenticate, getProfile);
 router.put('/profile', authenticate, updateProfile);
 
@@ -88,53 +90,14 @@ router.get('/rbac', authenticate, async (req, res) => {
 
 /**
  * POST /api/auth/switch-role
- * Allows switching between USER and ADMIN roles (and testing USER plan tiers)
- * Body: { role: 'ADMIN' | 'USER', plan?: 'BASIC' | 'BASIC_PLUS' | 'AI' | 'PRO_PLUS' | 'ULTIMATE', resetQuota?: boolean }
+ * Permanently disabled — self-service role escalation is forbidden.
+ * Authorized admins must sign in via the restricted /admins endpoint.
  */
-router.post('/switch-role', authenticate, async (req, res) => {
-  try {
-    const { role, plan, resetQuota } = req.body;
-    const validRoles = ['USER', 'ADMIN'];
-    const validPlans = ['BASIC', 'BASIC_PLUS', 'AI', 'PRO_PLUS', 'ULTIMATE'];
-
-    const updateData = {};
-    if (role && validRoles.includes(role)) {
-      updateData.role = role;
-    }
-    if (plan && validPlans.includes(plan)) {
-      updateData.plan = plan;
-      updateData.paymentVerified = plan !== 'BASIC';
-    }
-    if (resetQuota) {
-      updateData.aiMatchCount = 0;
-    }
-
-    const updatedUser = await prisma.user.update({
-      where: { id: req.user.id },
-      data: updateData,
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        plan: true,
-        paymentVerified: true,
-        aiMatchCount: true,
-        createdAt: true
-      }
-    });
-
-    const rbac = getUserRBACProfile(updatedUser);
-
-    res.json({
-      success: true,
-      message: `RBAC Role updated to ${updatedUser.role} (${updatedUser.plan})`,
-      user: updatedUser,
-      rbac
-    });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to switch RBAC role', message: error.message });
-  }
+router.post('/switch-role', authenticate, (req, res) => {
+  return res.status(403).json({
+    error: 'Self-service role switching is disabled.',
+    message: 'Authorized administrators must sign in via /admins.'
+  });
 });
 
 // =====================

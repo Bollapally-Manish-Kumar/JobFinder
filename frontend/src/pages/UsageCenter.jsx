@@ -47,7 +47,6 @@ function UsageCenter() {
   const [rbacData, setRbacData] = useState(null);
   const [policyOverview, setPolicyOverview] = useState(null);
   const [loadingRbac, setLoadingRbac] = useState(true);
-  const [switching, setSwitching] = useState(false);
 
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState([
@@ -90,26 +89,6 @@ function UsageCenter() {
       window.removeEventListener('goaxonai:usage-updated', syncUsageStats);
     };
   }, []);
-
-  const handleSwitchRoleOrPlan = async (targetRole, targetPlan, resetQuota = false) => {
-    setSwitching(true);
-    try {
-      const res = await api.post('/auth/switch-role', {
-        role: targetRole,
-        plan: targetPlan,
-        resetQuota
-      });
-      if (res.data?.success) {
-        setRbacData(res.data.rbac);
-        updateUser(res.data.user);
-        toast.success(res.data.message);
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update RBAC role');
-    } finally {
-      setSwitching(false);
-    }
-  };
 
   const activeRole = rbacData?.role || user?.role || 'USER';
   const activePlan = rbacData?.plan || user?.plan || 'BASIC';
@@ -214,81 +193,6 @@ function UsageCenter() {
             <RefreshCw className={`w-3.5 h-3.5 ${loadingRbac ? 'animate-spin' : ''}`} />
             Sync
           </button>
-        </div>
-      </div>
-
-      {/* Live RBAC Role & Tier Switcher Card */}
-      <div className="card p-5 md:p-6 border border-primary-500/35 bg-gradient-to-r from-dark-800/90 to-dark-900/90">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold text-[#F4F6FF] flex items-center gap-2">
-              <Shield className="w-5 h-5 text-primary-400" />
-              Live RBAC Role & Tier Simulator
-            </h2>
-            <p className="text-xs sm:text-sm text-dark-300 mt-1">
-              Switch your live session between <strong className="text-emerald-300">ADMIN (Full Unrestricted Access)</strong> and <strong className="text-primary-300">USER (Tiered Quotas & Admin Restricted)</strong> to test RBAC enforcement across the app.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={switching}
-              onClick={() => handleSwitchRoleOrPlan('ADMIN', 'ULTIMATE', false)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
-                activeRole === 'ADMIN'
-                  ? 'bg-emerald-500 text-black border-emerald-400 shadow-lg shadow-emerald-500/25'
-                  : 'bg-dark-900 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/20'
-              }`}
-            >
-              👑 ADMIN (Full Access)
-            </button>
-            <button
-              type="button"
-              disabled={switching}
-              onClick={() => handleSwitchRoleOrPlan('USER', 'BASIC', false)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
-                activeRole === 'USER' && activePlan === 'BASIC'
-                  ? 'bg-[#6870FF] text-[#F4F6FF] border-primary-400 shadow-lg shadow-primary-500/25'
-                  : 'bg-dark-900 text-dark-200 border-dark-700 hover:border-primary-500/40'
-              }`}
-            >
-              👤 USER • BASIC (5 AI Quota)
-            </button>
-            <button
-              type="button"
-              disabled={switching}
-              onClick={() => handleSwitchRoleOrPlan('USER', 'AI', false)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
-                activeRole === 'USER' && activePlan === 'AI'
-                  ? 'bg-[#6870FF] text-[#F4F6FF] border-primary-400 shadow-lg shadow-primary-500/25'
-                  : 'bg-dark-900 text-dark-200 border-dark-700 hover:border-primary-500/40'
-              }`}
-            >
-              👤 USER • AI Tier (50 Quota)
-            </button>
-            <button
-              type="button"
-              disabled={switching}
-              onClick={() => handleSwitchRoleOrPlan('USER', 'ULTIMATE', false)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
-                activeRole === 'USER' && activePlan === 'ULTIMATE'
-                  ? 'bg-[#6870FF] text-[#F4F6FF] border-primary-400 shadow-lg shadow-primary-500/25'
-                  : 'bg-dark-900 text-dark-200 border-dark-700 hover:border-primary-500/40'
-              }`}
-            >
-              👤 USER • ULTIMATE
-            </button>
-            <button
-              type="button"
-              disabled={switching}
-              onClick={() => handleSwitchRoleOrPlan(activeRole, activePlan, true)}
-              className="px-3 py-2 rounded-xl text-xs font-semibold bg-dark-800 hover:bg-dark-700 text-dark-300 border border-dark-600"
-              title="Reset AI usage counter to 0"
-            >
-              Reset Quota Counter
-            </button>
-          </div>
         </div>
       </div>
 
