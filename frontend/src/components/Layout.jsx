@@ -46,8 +46,8 @@ const accountNav = [
   { name: 'Pricing', href: '/payment', icon: CreditCard },
 ];
 
-// Admin email - only this user sees admin panel
-const ADMIN_EMAIL = 'admin@jobfinder.com';
+// Admin navigation is controlled by the user's role
+
 
 function Layout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -203,7 +203,7 @@ function Layout({ children }) {
           </div>
 
           {/* Admin Section */}
-          {(user?.email === ADMIN_EMAIL || user?.role === 'ADMIN') && (
+          {(user?.role === 'ADMIN') && (
             <div>
               <div className="text-[11px] font-bold text-dark-500 px-3 uppercase tracking-wider mb-3">Admin</div>
               <div className="space-y-1">

@@ -33,7 +33,7 @@ import api from '../services/api';
 import paymentService from '../services/paymentService';
 import useAuthStore from '../hooks/useAuthStore';
 
-const ADMIN_EMAIL = 'admin@jobfinder.com';
+
 
 function AdminDashboard() {
   const { user } = useAuthStore();
@@ -69,7 +69,7 @@ function AdminDashboard() {
   const [updatingUserId, setUpdatingUserId] = useState(null);
 
   // Check if user is admin (by role or email)
-  const isAdmin = user?.role === 'ADMIN' || user?.email === ADMIN_EMAIL;
+  const isAdmin = user?.role === 'ADMIN';
 
   // Check admin access
   useEffect(() => {

@@ -1,7 +1,7 @@
 /**
  * Admin Payments Page
  * Manage pending payments - approve or reject UTR submissions
- * ONLY accessible by admin@jobfinder.com
+ * Only accessible to authorized ADMIN users
  */
 
 import { useState, useEffect } from 'react';
@@ -21,7 +21,7 @@ import toast from 'react-hot-toast';
 import api from '../services/api';
 import useAuthStore from '../hooks/useAuthStore';
 
-const ADMIN_EMAIL = 'admin@jobfinder.com';
+
 
 function AdminPayments() {
   const { user } = useAuthStore();
@@ -37,7 +37,7 @@ function AdminPayments() {
 
   // Check if user is admin
   useEffect(() => {
-    if (user && user.email !== ADMIN_EMAIL) {
+    if (user && user.role !== 'ADMIN') {
       setUnauthorized(true);
       toast.error('Access denied. Admin only.');
       setTimeout(() => navigate('/dashboard'), 2000);
@@ -46,7 +46,7 @@ function AdminPayments() {
 
   // Fetch payments
   const fetchPayments = async () => {
-    if (user?.email !== ADMIN_EMAIL) return;
+    if (user?.role !== 'ADMIN') return;
     
     setLoading(true);
     try {
@@ -71,7 +71,7 @@ function AdminPayments() {
   };
 
   useEffect(() => {
-    if (user?.email === ADMIN_EMAIL) {
+    if (user?.role === 'ADMIN') {
       fetchPayments();
     }
   }, [user]);

@@ -78,7 +78,7 @@ router.get('/history', getPaymentHistory);
 // Check AI Match access
 router.get('/ai-access', checkAiAccess);
 
-// Admin routes - PROTECTED (only admin@jobfinder.com)
+// Admin routes - restricted to authorized ADMIN users
 router.get('/admin/pending', requireAdmin, getPendingPayments);
 router.get('/admin/all', requireAdmin, getAllPayments);
 router.post('/admin/approve/:paymentId', requireAdmin, approvePayment);
