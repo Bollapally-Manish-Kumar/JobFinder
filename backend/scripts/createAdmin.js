@@ -1,57 +1,54 @@
 /**
- * Script to create admin account
- * Run with: node scripts/createAdmin.js
+ * Manual administrator provisioning.
+ * Credentials must be supplied through the environment.
  */
 
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-
-const prisma = new PrismaClient();
+import prisma from '../src/utils/prisma.js';
 
 async function createAdmin() {
   try {
-    const adminEmail = 'admin@jobfinder.com';
-    const adminPassword = 'Admin@123'; // Change this after first login!
-    
-    // Check if admin already exists
-    const existingAdmin = await prisma.user.findUnique({
-      where: { email: adminEmail }
-    });
-    
-    if (existingAdmin) {
-      console.log('⚠️  Admin account already exists:', adminEmail);
-      console.log('   If you need to reset the password, delete the account first.');
-      return;
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
+
+    if (!email || !password) {
+      throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD are required.');
     }
-    
-    // Hash the password
-    const hashedPassword = await bcrypt.hash(adminPassword, 10);
-    
-    // Create admin user
-    const admin = await prisma.user.create({
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error('Invalid administrator email.');
+    }
+
+    if (password.length < 16 || Buffer.byteLength(password, 'utf8') > 72) {
+      throw new Error('Password must be at least 16 characters and at most 72 bytes.');
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true }
+    });
+
+    if (existingUser) {
+      throw new Error('Account already exists. No changes made.');
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    await prisma.user.create({
       data: {
-        email: adminEmail,
+        email,
         password: hashedPassword,
         name: 'Admin',
         authProvider: 'local',
-        role: 'ADMIN',
-        plan: 'ULTIMATE',
-        paymentVerified: true,
-        paidAt: new Date(),
-        expiresAt: new Date('2099-12-31') // Never expires
-      }
+        role: 'ADMIN'
+      },
+      select: { id: true }
     });
-    
-    console.log('✅ Admin account created successfully!');
-    console.log('');
-    console.log('   📧 Email:', adminEmail);
-    console.log('   🔑 Password:', adminPassword);
-    console.log('');
-    console.log('⚠️  IMPORTANT: Change this password after first login!');
-    console.log('');
-    
+
+    console.log('Administrator account created successfully.');
   } catch (error) {
-    console.error('❌ Error creating admin:', error.message);
+    console.error('Administrator provisioning failed. Check configuration and account availability.');
+    process.exitCode = 1;
   } finally {
     await prisma.$disconnect();
   }
