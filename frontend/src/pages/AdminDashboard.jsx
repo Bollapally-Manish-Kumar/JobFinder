@@ -7,6 +7,7 @@
  * - Scraping status monitoring
  */
 
+import { safeUrl } from '../utils/safeUrl.js';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -632,7 +633,7 @@ function AdminDashboard() {
                     </div>
                     <div className="flex items-center gap-2">
                       <a
-                        href={job.url}
+                        href={safeUrl(job.url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-2 text-dark-400 hover:text-white"

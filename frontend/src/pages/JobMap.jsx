@@ -4,6 +4,7 @@
  * Uses official OpenStreetMap tiles (tile.openstreetmap.org) with dark-mode CSS styling (zero API key required, no watermarks).
  */
 
+import { safeUrl } from '../utils/safeUrl.js';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -746,7 +747,7 @@ function JobMap() {
                         </button>
                       )}
                       <a
-                        href={item.url || '#'}
+                        href={safeUrl(item.url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}

@@ -1,3 +1,4 @@
+import { safeUrl } from '../utils/safeUrl.js';
 import { useState } from 'react';
 import {
   Sparkles, Upload, FileText, Target, TrendingUp,
@@ -1082,7 +1083,7 @@ function AIJobMatch() {
                             </div>
                           </div>
                           <a
-                            href={match.job.url}
+                            href={safeUrl(match.job.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn-primary text-sm flex items-center gap-2 rounded-xl"

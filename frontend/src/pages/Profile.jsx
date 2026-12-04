@@ -2,6 +2,7 @@
  * Profile Page - User profile management with resume upload
  */
 
+import { safeUrl } from '../utils/safeUrl.js';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -461,12 +462,12 @@ function Profile() {
                   <LinkIcon className="w-4 h-4 text-dark-500" />
                   <div className="flex gap-4">
                     {profile?.linkedin && (
-                      <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
+                      <a href={safeUrl(profile.linkedin)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
                         LinkedIn ↗
                       </a>
                     )}
                     {profile?.portfolio && (
-                      <a href={profile.portfolio} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
+                      <a href={safeUrl(profile.portfolio)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
                         Portfolio ↗
                       </a>
                     )}
