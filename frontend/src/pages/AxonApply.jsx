@@ -184,12 +184,14 @@ function AxonApply() {
       }
     };
 
-    console.log('[AxonApply] Sending profile to extension:', payload.profile);
+    // Profile payload intentionally not logged (contains personal data)
     window.postMessage({ type: 'AXONAPPLY_CONNECT', payload }, window.location.origin);
   };
 
   useEffect(() => {
     const handler = (event) => {
+      // Accept messages only from this window and origin
+      if (event.source !== window || event.origin !== window.location.origin) return;
       if (event?.data?.type === 'AXONAPPLY_CONNECTED_ACK') {
         setConnectionStatus('connected');
         setLastConnectedAt(new Date());
