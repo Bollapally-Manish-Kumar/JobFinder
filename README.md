@@ -29,6 +29,17 @@ AxonApply™ follows 3 golden rules:
 - Terms & Conditions: `docs/TERMS_AND_CONDITIONS.md`
 - Developer Docs: `docs/DEVELOPER.md`
 
+## Development & CI
+
+The frontend and backend use separate `package.json` and lockfiles. See `docs/DEVELOPER.md` for setup instructions.
+
+GitHub Actions runs these checks on pull requests and pushes to `main` when the matching area changes:
+
+- **Frontend CI** installs `frontend/` dependencies with `npm ci` and runs `npm run build`.
+- **Backend Unit Checks** runs the isolated LaTeX utility test with `node --test test/latex.test.js`.
+
+These workflows validate builds and a backend unit test; they do not deploy the application. Frontend lint and database/AI integration tests are not included yet because lint configuration and service-independent test setup are still needed.
+
 ## 🧠 System Architecture
 
 ```
