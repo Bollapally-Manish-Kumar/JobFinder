@@ -1,3 +1,4 @@
+import { isHttpUrl } from '../utils/safeUrl.js';
 import prisma from '../utils/prisma.js';
 import { normalizeJob } from './classifyJob.js';
 
@@ -61,6 +62,10 @@ export async function saveNormalizedJobs(rawJobs = [], sourceName = 'API') {
     }
 
     const url = String(rawJob.url).trim();
+    if (!isHttpUrl(url)) {
+      skipped++;
+      continue;
+    }
     const fp = buildJobFingerprint(rawJob.title, rawJob.company, rawJob.location);
 
     if (

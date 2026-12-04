@@ -3,6 +3,7 @@
  * Handles user profile management including resume upload
  */
 
+import { normalizeHttpUrl } from '../utils/safeUrl.js';
 import prisma from '../utils/prisma.js';
 import { asyncHandler } from '../middlewares/errorHandler.js';
 import { deleteFile } from '../middlewares/upload.js';
@@ -270,10 +271,20 @@ export const updateProfile = asyncHandler(async (req, res) => {
     updateData.country = (country || '').trim().substring(0, 100) || null;
   }
   if (linkedin !== undefined) {
-    updateData.linkedin = (linkedin || '').trim().substring(0, 200) || null;
+    const raw = typeof linkedin === 'string' ? linkedin.trim() : '';
+    const clean = raw ? normalizeHttpUrl(raw, 200) : null;
+    if (raw && !clean) {
+      return res.status(400).json({ error: 'Invalid URL', message: 'LinkedIn must be a valid http(s) link.' });
+    }
+    updateData.linkedin = clean;
   }
   if (portfolio !== undefined) {
-    updateData.portfolio = (portfolio || '').trim().substring(0, 200) || null;
+    const raw = typeof portfolio === 'string' ? portfolio.trim() : '';
+    const clean = raw ? normalizeHttpUrl(raw, 200) : null;
+    if (raw && !clean) {
+      return res.status(400).json({ error: 'Invalid URL', message: 'Portfolio must be a valid http(s) link.' });
+    }
+    updateData.portfolio = clean;
   }
   if (currentCompany !== undefined) {
     updateData.currentCompany = (currentCompany || '').trim().substring(0, 100) || null;
