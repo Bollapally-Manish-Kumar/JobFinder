@@ -19,22 +19,15 @@ const useAuthStore = create(
       login: async (email, password) => {
         set({ isLoading: true, error: null });
         try {
-          console.log('[Auth] Attempting login for:', email);
-          console.log('[Auth] Password length:', password?.length);
-          console.log('[Auth] Request payload:', JSON.stringify({ email, password }));
           
           const response = await api.post('/auth/login', { email, password });
-          console.log('[Auth] Response status:', response.status);
-          console.log('[Auth] Login response:', response.data);
           
           const { user, token } = response.data;
           
           if (!user || !token) {
-            console.error('[Auth] Missing user or token in response');
             throw new Error('Invalid response from server');
           }
           
-          console.log('[Auth] Setting state with user:', user.email);
           
           // ✅ Set ALL state including isAuthenticated
           set({ 
@@ -47,13 +40,8 @@ const useAuthStore = create(
           // Set auth header for future requests
           api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
           
-          console.log('[Auth] Login successful!');
           return { success: true };
         } catch (error) {
-          console.error('[Auth] Login error:', error);
-          console.error('[Auth] Error response:', error.response);
-          console.error('[Auth] Error response data:', error.response?.data);
-          console.error('[Auth] Error status:', error.response?.status);
           const message =
             error.response?.data?.error ||
             error.response?.data?.message ||

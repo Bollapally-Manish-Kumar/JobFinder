@@ -83,20 +83,31 @@ test('Auth flow: register, login, get profile, and google status work end-to-end
     assert.equal(rbacUserData.rbac.role, 'USER');
     assert.ok(!rbacUserData.rbac.permissions.includes('admin:users_manage'), 'USER must not have admin:users_manage');
 
-    // 6. Switch role to ADMIN and verify full unrestricted permissions
-    const switchAdminRes = await fetch(`${baseUrl}/switch-role`, {
+    // 6. Verify that self-service privilege changes are denied
+    const switchRoleRes = await fetch(`${baseUrl}/switch-role`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${loginData.token}`
       },
-      body: JSON.stringify({ role: 'ADMIN' })
+      body: JSON.stringify({
+        role: 'ADMIN',
+        plan: 'ULTIMATE',
+        resetQuota: true
+      })
     });
-    const switchAdminData = await switchAdminRes.json();
-    assert.equal(switchAdminRes.status, 200);
-    assert.equal(switchAdminData.rbac.role, 'ADMIN');
-    assert.ok(switchAdminData.rbac.permissions.includes('admin:users_manage'), 'ADMIN must have admin:users_manage');
-    assert.equal(switchAdminData.rbac.quotas.aiMatchesLimit, 'Unlimited');
+
+    assert.equal(switchRoleRes.status, 403);
+
+    // Verify account state remains unchanged
+    const unchangedUser = await prisma.user.findUnique({
+      where: { email: testEmail }
+    });
+
+    assert.equal(unchangedUser.role, 'USER');
+    assert.equal(unchangedUser.plan, 'BASIC');
+    assert.equal(unchangedUser.paymentVerified, false);
+    assert.equal(unchangedUser.aiMatchCount, 0);
   } finally {
     // Clean up test user
     await prisma.user.deleteMany({ where: { email: testEmail } }).catch(() => {});

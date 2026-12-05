@@ -178,7 +178,7 @@ export const RBAC_POLICY = {
 export const getUserRBACProfile = (user) => {
   if (!user) return null;
 
-  const isAdmin = user.role === ROLES.ADMIN || user.email === 'admin@jobfinder.com';
+  const isAdmin = user.role === ROLES.ADMIN;
   if (isAdmin) {
     return {
       role: ROLES.ADMIN,

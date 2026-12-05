@@ -205,7 +205,7 @@ export const adminLogin = asyncHandler(async (req, res) => {
   // Check optional second-factor Admin Access Key first
   const configuredAccessKey = process.env.ADMIN_ACCESS_KEY?.trim();
   if (configuredAccessKey) {
-    if (!accessKey || !timingSafeMatch(accessKey.trim(), configuredAccessKey)) {
+    if (typeof accessKey !== 'string' || !timingSafeMatch(accessKey.trim(), configuredAccessKey)) {
       return res.status(403).json({
         error: 'Access denied. Invalid admin credentials or access key.'
       });
