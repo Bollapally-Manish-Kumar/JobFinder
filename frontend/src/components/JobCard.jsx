@@ -2,6 +2,7 @@
  * JobCard Component - Modern job listing card with glassmorphism
  */
 
+import { safeUrl } from '../utils/safeUrl.js';
 import { MapPin, Building2, Briefcase, ExternalLink, Bookmark, BookmarkCheck, Lock, Clock, ClipboardList, Check, Eye, Sparkles, Flame, Calendar, Coins, Globe, Share2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -189,7 +190,7 @@ function JobCard({ job, onSave, isSaved, showSaveButton = true, onTrack, isTrack
           )}
 
           <a
-            href={job.url || '#'}
+            href={safeUrl(job.url)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}

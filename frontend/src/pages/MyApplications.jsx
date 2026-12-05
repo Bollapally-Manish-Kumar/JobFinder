@@ -3,6 +3,7 @@
  * Status: Applied → Interview → Offer → Rejected
  */
 
+import { safeUrl } from '../utils/safeUrl.js';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -381,7 +382,7 @@ function MyApplications() {
 
                         <div className="flex items-center gap-2 mt-3">
                           <a
-                            href={app.job.url}
+                            href={safeUrl(app.job.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-2 rounded-lg bg-dark-700 text-dark-400 hover:text-white hover:bg-dark-600"
@@ -508,7 +509,7 @@ function MyApplications() {
 
                     {/* View Job */}
                     <a
-                      href={app.job.url}
+                      href={safeUrl(app.job.url)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-2 rounded-lg bg-dark-700 text-dark-400 hover:text-white hover:bg-dark-600"
