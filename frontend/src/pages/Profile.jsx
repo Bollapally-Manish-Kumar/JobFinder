@@ -1,27 +1,32 @@
 /**
- * Profile Page - User profile management with resume upload
+ * Profile Page — Two-Column Account Record & Base Resume Dossier
  */
 
 import { safeUrl } from '../utils/safeUrl.js';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  User, Mail, Crown, Calendar, FileText, Upload, Trash2,
-  Loader2, CheckCircle, AlertCircle, RefreshCw, Sparkles,
-  Phone, MapPin, Briefcase, Building, Link as LinkIcon, Save, Edit3
+  FileText,
+  Upload,
+  Trash2,
+  Loader2,
+  RefreshCw,
+  ExternalLink,
+  Save,
+  Edit3,
+  Check,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import profileService from '../services/profileService';
 import useAuthStore from '../hooks/useAuthStore';
 import SEO from '../components/SEO';
 
-// Plan display config
-const PLAN_CONFIG = {
-  BASIC: { label: 'Basic (Free)', color: 'text-dark-400', bg: 'bg-dark-700' },
-  BASIC_PLUS: { label: 'Basic Plus', color: 'text-blue-400', bg: 'bg-blue-500/20' },
-  AI: { label: 'AI Pro', color: 'text-purple-400', bg: 'bg-purple-500/20' },
-  PRO_PLUS: { label: 'Pro Plus', color: 'text-orange-400', bg: 'bg-orange-500/20' },
-  ULTIMATE: { label: 'Ultimate', color: 'text-emerald-400', bg: 'bg-emerald-500/20' }
+const PLAN_LABELS = {
+  BASIC: 'Basic (Free)',
+  BASIC_PLUS: 'Basic Plus',
+  AI: 'AI Pro',
+  PRO_PLUS: 'Pro Plus',
+  ULTIMATE: 'Ultimate',
 };
 
 const buildFormData = (profileData) => ({
@@ -33,11 +38,26 @@ const buildFormData = (profileData) => ({
   portfolio: profileData?.portfolio || '',
   experienceYears: profileData?.experienceYears?.toString() || '',
   currentCompany: profileData?.currentCompany || '',
-  currentTitle: profileData?.currentTitle || ''
+  currentTitle: profileData?.currentTitle || '',
 });
 
+function FieldItem({ label, value, mono = false }) {
+  return (
+    <div className="space-y-1">
+      <dt className="text-[11px] font-medium text-[#686D77]">{label}</dt>
+      <dd
+        className={`text-xs sm:text-sm ${
+          value ? 'text-[#F4F6FF]' : 'text-[#5E636E]'
+        } ${mono ? 'font-mono text-xs' : ''} break-words`}
+      >
+        {value || 'Not specified'}
+      </dd>
+    </div>
+  );
+}
+
 function Profile() {
-  const { user, refreshUser, updateUser } = useAuthStore();
+  const { refreshUser, updateUser } = useAuthStore();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -46,7 +66,6 @@ function Profile() {
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Form state for profile editing
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -56,7 +75,7 @@ function Profile() {
     portfolio: '',
     experienceYears: '',
     currentCompany: '',
-    currentTitle: ''
+    currentTitle: '',
   });
 
   useEffect(() => {
@@ -79,7 +98,7 @@ function Profile() {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSaveProfile = async () => {
@@ -89,13 +108,13 @@ function Profile() {
     try {
       const payload = {
         ...formData,
-        experienceYears: formData.experienceYears === '' ? '' : Number(formData.experienceYears)
+        experienceYears: formData.experienceYears === '' ? '' : Number(formData.experienceYears),
       };
 
       const optimisticProfile = {
         ...profile,
         ...payload,
-        experienceYears: payload.experienceYears === '' ? null : payload.experienceYears
+        experienceYears: payload.experienceYears === '' ? null : payload.experienceYears,
       };
 
       setProfile(optimisticProfile);
@@ -110,20 +129,21 @@ function Profile() {
       }
 
       await fetchProfile();
-      toast.success('Profile updated successfully!');
+      toast.success('Profile updated');
       await refreshUser?.();
     } catch (err) {
       setProfile(previousProfile);
       setFormData(buildFormData(previousProfile));
       console.error('Failed to update profile:', err);
-      toast.error(err.response?.data?.message || err.response?.data?.error || 'Failed to update profile');
+      toast.error(
+        err.response?.data?.message || err.response?.data?.error || 'Failed to update profile'
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleCancelEdit = () => {
-    // Reset form to current profile values
     setFormData(buildFormData(profile));
     setEditing(false);
   };
@@ -132,39 +152,34 @@ function Profile() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     if (file.type !== 'application/pdf') {
       toast.error('Please upload a PDF file');
       return;
     }
 
-    // Validate file size (2MB max)
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('File size must be less than 2MB');
+      toast.error('File size must be under 2MB');
       return;
     }
 
     setUploading(true);
     try {
       const result = await profileService.uploadResume(file);
-      toast.success('Resume uploaded successfully!');
+      toast.success('Base resume uploaded and indexed');
 
-      // Update local profile state
-      setProfile(prev => ({
+      setProfile((prev) => ({
         ...prev,
         hasResume: true,
         resumeUploadedAt: result.resumeUploadedAt,
-        resumeTextPreview: result.preview
+        resumeTextPreview: result.preview,
       }));
 
-      // Refresh user data
       refreshUser?.();
     } catch (err) {
       console.error('Upload failed:', err);
       toast.error(err.response?.data?.message || 'Failed to upload resume');
     } finally {
       setUploading(false);
-      // Reset file input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -172,477 +187,496 @@ function Profile() {
   };
 
   const handleDeleteResume = async () => {
-    if (!window.confirm('Are you sure you want to delete your resume? This will disable AI job matching.')) {
+    if (
+      !window.confirm(
+        'Remove your base resume PDF? Automated fit scoring and tailored cover letters will pause until a new resume is attached.'
+      )
+    ) {
       return;
     }
 
     setDeleting(true);
     try {
       await profileService.deleteResume();
-      toast.success('Resume deleted');
+      toast.success('Resume removed');
 
-      // Update local profile state
-      setProfile(prev => ({
+      setProfile((prev) => ({
         ...prev,
         hasResume: false,
         resumeUploadedAt: null,
-        resumeTextPreview: null
+        resumeTextPreview: null,
       }));
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete resume');
     } finally {
       setDeleting(false);
     }
   };
 
-  const planConfig = PLAN_CONFIG[profile?.plan] || PLAN_CONFIG.BASIC;
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <Loader2 className="w-6 h-6 text-[#6870FF] animate-spin" />
       </div>
     );
   }
 
+  const planLabel = PLAN_LABELS[profile?.plan] || PLAN_LABELS.BASIC;
+  const readinessChecks = [
+    { label: 'Full name & email', ok: Boolean(profile?.name && profile?.email) },
+    { label: 'Phone & city', ok: Boolean(profile?.phone && profile?.city) },
+    { label: 'Base resume PDF indexed', ok: Boolean(profile?.hasResume) },
+    { label: 'LinkedIn or portfolio URL', ok: Boolean(profile?.linkedin || profile?.portfolio) },
+  ];
+  const readyCount = readinessChecks.filter((c) => c.ok).length;
+
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="space-y-6 pb-10">
       <SEO
-        title="My Profile | GoAxonAI"
-        description="Manage your GoAxonAI profile and resume for AI job matching."
+        title="Profile & Resume Dossier | GoAxonAI"
+        description="Manage your candidate profile attributes and base PDF resume for AI job matching and AxonApply."
         url="https://www.goaxonai.in/profile"
         noIndex={true}
       />
 
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <User className="w-7 h-7 text-primary-500" />
-          My Profile
-        </h1>
-        <p className="text-dark-400 mt-1">
-          Manage your account and resume for AI job matching
-        </p>
+      {/* Top Identity Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.07]">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-lg bg-[#151821] border border-white/[0.1] flex items-center justify-center text-base font-semibold text-[#F4F6FF] flex-shrink-0">
+            {(profile?.name?.charAt(0) || profile?.email?.charAt(0) || 'U').toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[#F4F6FF] truncate">
+                {profile?.name || 'Candidate Profile'}
+              </h1>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-[#CBD0DC]">
+                {planLabel}
+              </span>
+            </div>
+            <p className="text-xs text-[#8A8F98] truncate mt-0.5">
+              {profile?.email}
+              {profile?.createdAt && (
+                <span className="text-[#5E636E]">
+                  {' '}
+                  · Joined{' '}
+                  {new Date(profile.createdAt).toLocaleDateString('en-US', {
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {!editing ? (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="ws-btn-secondary py-1.5 px-3.5 text-xs"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit profile</span>
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                disabled={saving}
+                className="ws-btn-secondary py-1.5 px-3 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveProfile}
+                disabled={saving}
+                className="ws-btn-contrast py-1.5 px-3.5 text-xs"
+              >
+                {saving ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>Save changes</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-6">
-        {/* Account Info Card */}
-        <div className="card p-4 md:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-              <User className="w-5 h-5 text-primary-500" />
-              Profile Information
-            </h2>
-            {!editing ? (
-              <button
-                onClick={() => setEditing(true)}
-                className="btn-secondary text-sm flex items-center gap-2"
-              >
-                <Edit3 className="w-4 h-4" />
-                Edit
-              </button>
-            ) : (
-              <div className="flex gap-2">
-                <button
-                  onClick={handleCancelEdit}
-                  className="btn-secondary text-sm"
-                  disabled={saving}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSaveProfile}
-                  className="btn-primary text-sm flex items-center gap-2"
-                  disabled={saving}
-                >
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save
-                </button>
-              </div>
-            )}
+      {/* Asymmetric 7:5 Settings & Dossier Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left 7 Cols: Structured Candidate Record */}
+        <div className="lg:col-span-7 ws-panel overflow-hidden divide-y divide-white/[0.07]">
+          <div className="px-5 py-3.5 bg-[#0D0F14] flex items-center justify-between">
+            <h2 className="text-xs font-semibold text-[#F4F6FF]">Candidate Record</h2>
+            <span className="text-[11px] text-[#686D77]">
+              {editing ? 'Editing attributes' : 'Used across AxonApply & AxonResume'}
+            </span>
           </div>
 
           {editing ? (
-            /* Editing Mode */
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Name */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">Full Name *</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  placeholder="Your full name"
-                  className="input w-full"
-                />
+            <div className="p-5 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">
+                    Full name *
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    placeholder="Your full name"
+                    className="ws-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">
+                    Phone number *
+                  </label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleInputChange}
+                    placeholder="+91 98765 43210"
+                    className="ws-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">City *</label>
+                  <input
+                    type="text"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleInputChange}
+                    placeholder="Bengaluru, Hyderabad, Mumbai..."
+                    className="ws-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">Country</label>
+                  <input
+                    type="text"
+                    name="country"
+                    value={formData.country}
+                    onChange={handleInputChange}
+                    placeholder="India"
+                    className="ws-input"
+                  />
+                </div>
               </div>
 
-              {/* Phone */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">Phone *</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  placeholder="+91 98765 43210"
-                  className="input w-full"
-                />
+              <div className="pt-4 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">
+                    Current role title
+                  </label>
+                  <input
+                    type="text"
+                    name="currentTitle"
+                    value={formData.currentTitle}
+                    onChange={handleInputChange}
+                    placeholder="Software Engineer"
+                    className="ws-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">
+                    Current organization
+                  </label>
+                  <input
+                    type="text"
+                    name="currentCompany"
+                    value={formData.currentCompany}
+                    onChange={handleInputChange}
+                    placeholder="Current employer"
+                    className="ws-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">
+                    Years of experience
+                  </label>
+                  <input
+                    type="number"
+                    name="experienceYears"
+                    value={formData.experienceYears}
+                    onChange={handleInputChange}
+                    placeholder="0–50"
+                    min="0"
+                    max="50"
+                    className="ws-input"
+                  />
+                </div>
               </div>
 
-              {/* City */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">City *</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleInputChange}
-                  placeholder="Mumbai, Delhi, etc."
-                  className="input w-full"
-                />
-              </div>
+              <div className="pt-4 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">
+                    LinkedIn URL
+                  </label>
+                  <input
+                    type="url"
+                    name="linkedin"
+                    value={formData.linkedin}
+                    onChange={handleInputChange}
+                    placeholder="https://linkedin.com/in/handle"
+                    className="ws-input"
+                  />
+                </div>
 
-              {/* Country */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">Country</label>
-                <input
-                  type="text"
-                  name="country"
-                  value={formData.country}
-                  onChange={handleInputChange}
-                  placeholder="India"
-                  className="input w-full"
-                />
-              </div>
-
-              {/* Current Title */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">Current Job Title</label>
-                <input
-                  type="text"
-                  name="currentTitle"
-                  value={formData.currentTitle}
-                  onChange={handleInputChange}
-                  placeholder="Software Engineer, etc."
-                  className="input w-full"
-                />
-              </div>
-
-              {/* Current Company */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">Current Company</label>
-                <input
-                  type="text"
-                  name="currentCompany"
-                  value={formData.currentCompany}
-                  onChange={handleInputChange}
-                  placeholder="Your current employer"
-                  className="input w-full"
-                />
-              </div>
-
-              {/* Experience Years */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">Years of Experience</label>
-                <input
-                  type="number"
-                  name="experienceYears"
-                  value={formData.experienceYears}
-                  onChange={handleInputChange}
-                  placeholder="0-50"
-                  min="0"
-                  max="50"
-                  className="input w-full"
-                />
-              </div>
-
-              {/* LinkedIn */}
-              <div>
-                <label className="text-dark-400 text-sm mb-1 block">LinkedIn URL</label>
-                <input
-                  type="url"
-                  name="linkedin"
-                  value={formData.linkedin}
-                  onChange={handleInputChange}
-                  placeholder="https://linkedin.com/in/yourprofile"
-                  className="input w-full"
-                />
-              </div>
-
-              {/* Portfolio */}
-              <div className="md:col-span-2">
-                <label className="text-dark-400 text-sm mb-1 block">Portfolio / GitHub URL</label>
-                <input
-                  type="url"
-                  name="portfolio"
-                  value={formData.portfolio}
-                  onChange={handleInputChange}
-                  placeholder="https://github.com/yourprofile"
-                  className="input w-full"
-                />
+                <div>
+                  <label className="text-xs font-medium text-[#AEB4C2] mb-1.5 block">
+                    Portfolio / GitHub URL
+                  </label>
+                  <input
+                    type="url"
+                    name="portfolio"
+                    value={formData.portfolio}
+                    onChange={handleInputChange}
+                    placeholder="https://github.com/handle"
+                    className="ws-input"
+                  />
+                </div>
               </div>
             </div>
           ) : (
-            /* View Mode */
-            <div className="space-y-4">
-              {/* Name */}
-              <div className="flex items-center gap-3">
-                <User className="w-4 h-4 text-dark-500" />
-                <div>
-                  <label className="text-dark-500 text-xs">Name</label>
-                  <p className="text-white">{profile?.name || <span className="text-dark-500">Not set</span>}</p>
-                </div>
-              </div>
+            <div className="divide-y divide-white/[0.06]">
+              {/* Group 1: Contact & Location */}
+              <dl className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
+                <FieldItem label="Full name" value={profile?.name} />
+                <FieldItem label="Email address" value={profile?.email} mono />
+                <FieldItem label="Phone" value={profile?.phone} mono />
+                <FieldItem
+                  label="Location"
+                  value={
+                    profile?.city || profile?.country
+                      ? [profile?.city, profile?.country].filter(Boolean).join(', ')
+                      : null
+                  }
+                />
+              </dl>
 
-              {/* Email */}
-              <div className="flex items-center gap-3">
-                <Mail className="w-4 h-4 text-dark-500" />
-                <div>
-                  <label className="text-dark-500 text-xs">Email</label>
-                  <p className="text-white">{profile?.email}</p>
-                </div>
-              </div>
+              {/* Group 2: Career Background */}
+              <dl className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
+                <FieldItem label="Current title" value={profile?.currentTitle} />
+                <FieldItem label="Organization" value={profile?.currentCompany} />
+                <FieldItem
+                  label="Total experience"
+                  value={
+                    profile?.experienceYears !== null && profile?.experienceYears !== undefined
+                      ? `${profile.experienceYears} ${
+                          profile.experienceYears === 1 ? 'year' : 'years'
+                        }`
+                      : null
+                  }
+                />
+                <FieldItem
+                  label="Plan entitlement"
+                  value={
+                    profile?.expiresAt
+                      ? `${planLabel} · Valid until ${new Date(
+                          profile.expiresAt
+                        ).toLocaleDateString()}`
+                      : planLabel
+                  }
+                />
+              </dl>
 
-              {/* Phone */}
-              <div className="flex items-center gap-3">
-                <Phone className="w-4 h-4 text-dark-500" />
-                <div>
-                  <label className="text-dark-500 text-xs">Phone</label>
-                  <p className="text-white">{profile?.phone || <span className="text-dark-500">Not set</span>}</p>
-                </div>
-              </div>
-
-              {/* Location */}
-              <div className="flex items-center gap-3">
-                <MapPin className="w-4 h-4 text-dark-500" />
-                <div>
-                  <label className="text-dark-500 text-xs">Location</label>
-                  <p className="text-white">
-                    {profile?.city || profile?.country 
-                      ? `${profile?.city || ''}${profile?.city && profile?.country ? ', ' : ''}${profile?.country || ''}`
-                      : <span className="text-dark-500">Not set</span>
-                    }
-                  </p>
-                </div>
-              </div>
-
-              {/* Current Role */}
-              <div className="flex items-center gap-3">
-                <Briefcase className="w-4 h-4 text-dark-500" />
-                <div>
-                  <label className="text-dark-500 text-xs">Current Role</label>
-                  <p className="text-white">
-                    {profile?.currentTitle || profile?.currentCompany
-                      ? `${profile?.currentTitle || ''}${profile?.currentTitle && profile?.currentCompany ? ' at ' : ''}${profile?.currentCompany || ''}`
-                      : <span className="text-dark-500">Not set</span>
-                    }
-                  </p>
-                </div>
-              </div>
-
-              {/* Experience */}
-              <div className="flex items-center gap-3">
-                <Building className="w-4 h-4 text-dark-500" />
-                <div>
-                  <label className="text-dark-500 text-xs">Experience</label>
-                  <p className="text-white">
-                    {profile?.experienceYears !== null && profile?.experienceYears !== undefined
-                      ? `${profile.experienceYears} year${profile.experienceYears !== 1 ? 's' : ''}`
-                      : <span className="text-dark-500">Not set</span>
-                    }
-                  </p>
-                </div>
-              </div>
-
-              {/* Links */}
-              {(profile?.linkedin || profile?.portfolio) && (
-                <div className="flex items-center gap-3">
-                  <LinkIcon className="w-4 h-4 text-dark-500" />
-                  <div className="flex gap-4">
+              {/* Group 3: External Profiles */}
+              <div className="p-5 space-y-2.5">
+                <span className="text-[11px] font-medium text-[#686D77] block">
+                  External profiles
+                </span>
+                {profile?.linkedin || profile?.portfolio ? (
+                  <div className="flex flex-wrap items-center gap-3">
                     {profile?.linkedin && (
-                      <a href={safeUrl(profile.linkedin)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
-                        LinkedIn ↗
+                      <a
+                        href={safeUrl(profile.linkedin)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0C0E13] border border-white/[0.08] hover:border-white/[0.18] text-xs text-[#E6E8F0] transition-colors"
+                      >
+                        <span>LinkedIn</span>
+                        <ExternalLink className="w-3 h-3 text-[#8A8F98]" />
                       </a>
                     )}
                     {profile?.portfolio && (
-                      <a href={safeUrl(profile.portfolio)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
-                        Portfolio ↗
+                      <a
+                        href={safeUrl(profile.portfolio)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0C0E13] border border-white/[0.08] hover:border-white/[0.18] text-xs text-[#E6E8F0] transition-colors"
+                      >
+                        <span>Portfolio / GitHub</span>
+                        <ExternalLink className="w-3 h-3 text-[#8A8F98]" />
                       </a>
                     )}
                   </div>
-                </div>
-              )}
-
-              {/* Plan */}
-              <div className="pt-2 border-t border-dark-700">
-                <label className="text-dark-500 text-xs">Subscription</label>
-                <div className="flex items-center gap-3 mt-1">
-                  <span className={`px-3 py-1 rounded-full text-sm font-medium ${planConfig.bg} ${planConfig.color}`}>
-                    {planConfig.label}
-                  </span>
-                  {profile?.expiresAt && (
-                    <span className="text-dark-400 text-sm flex items-center gap-1">
-                      <Calendar className="w-4 h-4" />
-                      Expires: {new Date(profile.expiresAt).toLocaleDateString()}
-                    </span>
-                  )}
-                  {profile?.plan === 'BASIC' && (
-                    <Link to="/payment" className="text-primary-400 text-sm hover:text-primary-300">
-                      Upgrade →
-                    </Link>
-                  )}
-                </div>
+                ) : (
+                  <p className="text-xs text-[#5E636E]">
+                    No LinkedIn or portfolio links configured.
+                  </p>
+                )}
               </div>
-
-              {/* Member since */}
-              <div>
-                <label className="text-dark-500 text-xs">Member Since</label>
-                <p className="text-white text-sm">
-                  {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                  }) : 'N/A'}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* AxonApply tip */}
-          {!editing && (!profile?.phone || !profile?.city || !profile?.name) && (
-            <div className="mt-4 p-3 bg-orange-500/10 border border-orange-500/30 rounded-lg">
-              <p className="text-orange-400 text-sm flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                Complete your profile to use AxonApply™ auto-fill on job applications.
-              </p>
             </div>
           )}
         </div>
 
-        {/* Resume Upload Card */}
-        <div className="card p-4 md:p-6">
-          <h2 className="text-lg font-semibold text-white mb-2 flex items-center gap-2">
-            <FileText className="w-5 h-5 text-primary-500" />
-            Resume for AI Job Matching
-          </h2>
-          <p className="text-dark-400 text-sm mb-4">
-            Upload your resume once, and we'll use it to analyze your match with every job automatically.
-          </p>
-
-          {/* Current resume status */}
-          {profile?.hasResume ? (
-            <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4 mb-4">
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3">
-                  <CheckCircle className="w-5 h-5 text-green-400 mt-0.5" />
-                  <div>
-                    <p className="text-green-400 font-medium">Resume Uploaded</p>
-                    <p className="text-dark-400 text-sm mt-1">
-                      Uploaded {profile.resumeUploadedAt ? new Date(profile.resumeUploadedAt).toLocaleDateString() : 'recently'}
-                    </p>
-                    {profile.resumeTextPreview && (
-                      <p className="text-dark-500 text-xs mt-2 line-clamp-2">
-                        {profile.resumeTextPreview}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <button
-                  onClick={handleDeleteResume}
-                  disabled={deleting}
-                  className="p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                  title="Delete resume"
-                >
-                  {deleting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-4 h-4" />
-                  )}
-                </button>
+        {/* Right 5 Cols: Base Resume Dossier & Readiness Rail */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Resume Upload Dossier */}
+          <div className="ws-panel overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[#0D0F14] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#6870FF]" />
+                <h2 className="text-xs font-semibold text-[#F4F6FF]">Base Resume PDF</h2>
               </div>
+              <button
+                type="button"
+                onClick={fetchProfile}
+                className="p-1 rounded text-[#8A8F98] hover:text-white"
+                title="Refresh resume state"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
             </div>
-          ) : (
-            <div className="bg-dark-800 border border-dark-600 rounded-lg p-4 mb-4">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-yellow-400 mt-0.5" />
-                <div>
-                  <p className="text-yellow-400 font-medium">No Resume Uploaded</p>
-                  <p className="text-dark-400 text-sm mt-1">
-                    Upload your resume to enable AI job match analysis
+
+            <div className="p-5 space-y-4">
+              {profile?.hasResume ? (
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3 p-3 rounded-lg bg-[#0C0E13] border border-white/[0.08]">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-2 text-xs font-medium text-[#F4F6FF]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <span>Resume indexed</span>
+                      </div>
+                      <p className="text-[11px] font-mono text-[#686D77]">
+                        Updated{' '}
+                        {profile.resumeUploadedAt
+                          ? new Date(profile.resumeUploadedAt).toLocaleDateString()
+                          : 'recently'}
+                      </p>
+                    </div>
+                    <button
+                      onClick={handleDeleteResume}
+                      disabled={deleting}
+                      className="p-1.5 text-[#686D77] hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
+                      title="Remove resume"
+                    >
+                      {deleting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+
+                  {profile.resumeTextPreview && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] text-[#686D77] block">Extracted text preview</span>
+                      <div className="p-3 rounded-lg bg-[#090A0E] border border-white/[0.06] max-h-28 overflow-y-auto">
+                        <p className="text-[11px] font-mono text-[#8A8F98] leading-relaxed">
+                          {profile.resumeTextPreview}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-4 rounded-lg border border-dashed border-white/[0.12] bg-[#0C0E13] space-y-1">
+                  <p className="text-xs font-medium text-[#E6E8F0]">No base resume attached</p>
+                  <p className="text-xs text-[#8A8F98] leading-relaxed">
+                    Attach a text-based PDF resume once to unlock automatic match percentages on job postings and AxonApply kit generation.
                   </p>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* Upload button */}
-          <div className="flex gap-3">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf"
-              onChange={handleFileSelect}
-              className="hidden"
-              id="resume-upload"
-            />
-            <label
-              htmlFor="resume-upload"
-              className={`btn-primary flex items-center gap-2 cursor-pointer ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              {uploading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <Upload className="w-4 h-4" />
-                  {profile?.hasResume ? 'Replace Resume' : 'Upload Resume'}
-                </>
               )}
-            </label>
-            <button
-              onClick={fetchProfile}
-              className="btn-secondary flex items-center gap-2"
-              title="Refresh"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
+
+              <div className="flex items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                  id="resume-upload"
+                />
+                <label
+                  htmlFor="resume-upload"
+                  className={`ws-btn-primary w-full py-2 text-xs cursor-pointer ${
+                    uploading ? 'opacity-50 pointer-events-none' : ''
+                  }`}
+                >
+                  {uploading ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Indexing PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{profile?.hasResume ? 'Replace PDF resume' : 'Attach PDF resume'}</span>
+                    </>
+                  )}
+                </label>
+              </div>
+
+              <p className="text-[11px] text-[#686D77]">
+                Accepted format: text-based PDF up to 2 MB.
+              </p>
+            </div>
           </div>
 
-          {/* Requirements */}
-          <div className="mt-4 text-dark-500 text-xs space-y-1">
-            <p>• PDF format only</p>
-            <p>• Maximum file size: 2MB</p>
-            <p>• Must be text-based (not scanned image)</p>
+          {/* Co-Pilot Readiness Checklist */}
+          <div className="ws-panel overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[#0D0F14] flex items-center justify-between">
+              <h3 className="text-xs font-semibold text-[#F4F6FF]">Auto-Fill Readiness</h3>
+              <span className="text-xs font-mono text-[#8A8F98] tabular-nums">
+                {readyCount}/{readinessChecks.length}
+              </span>
+            </div>
+
+            <div className="p-4 space-y-2.5">
+              {readinessChecks.map((item) => (
+                <div key={item.label} className="flex items-center justify-between text-xs">
+                  <span className={item.ok ? 'text-[#CBD0DC]' : 'text-[#686D77]'}>
+                    {item.label}
+                  </span>
+                  {item.ok ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-400 text-[11px] font-medium">
+                      <Check className="w-3 h-3" /> Ready
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-[#686D77]">Missing</span>
+                  )}
+                </div>
+              ))}
+
+              {(profile?.plan === 'BASIC' || profile?.plan === 'BASIC_PLUS') && (
+                <div className="pt-3 mt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                  <span className="text-xs text-[#8A8F98]">Need higher AI evaluation quotas?</span>
+                  <Link
+                    to="/payment"
+                    className="text-xs font-medium text-[#868DFF] hover:underline flex-shrink-0"
+                  >
+                    Compare plans
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-
-        {/* AI Features Info */}
-        {profile?.plan === 'BASIC' || profile?.plan === 'BASIC_PLUS' ? (
-          <div className="card p-4 md:p-6 bg-gradient-to-br from-purple-500/10 to-primary-500/10 border-purple-500/30">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
-                <Sparkles className="w-6 h-6 text-purple-400" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-white mb-1">
-                  Unlock AI Job Matching
-                </h3>
-                <p className="text-dark-300 text-sm mb-3">
-                  Upgrade to AI Plan (₹20) to see how well your resume matches each job listing.
-                  Get personalized skill gap analysis and recommendations.
-                </p>
-                <Link to="/payment" className="btn-primary inline-flex items-center gap-2">
-                  <Crown className="w-4 h-4" />
-                  Upgrade Now
-                </Link>
-              </div>
-            </div>
-          </div>
-        ) : null}
       </div>
     </div>
   );

@@ -1,40 +1,77 @@
 /**
- * Job Detail Modal - Expanded job view with resume match analysis
+ * Job Detail Modal - Structured Job Dossier & Candidate Fit Inspector
  */
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  X, MapPin, Briefcase, Clock, DollarSign, ExternalLink,
-  Bookmark, BookmarkCheck, Loader2, Target, CheckCircle,
-  XCircle, AlertCircle, Lock, TrendingUp, Sparkles, FileText,
-  FileCode, Download, Copy, Globe
+  X,
+  MapPin,
+  Briefcase,
+  Clock,
+  DollarSign,
+  ExternalLink,
+  Bookmark,
+  BookmarkCheck,
+  Loader2,
+  AlertCircle,
+  Lock,
+  FileText,
+  FileCode,
+  Download,
+  Copy,
+  Globe,
+  Check,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import jobService from '../services/jobService';
 import useAuthStore from '../hooks/useAuthStore';
 import { downloadResumePdfFromLatex } from '../utils/latexToPdf';
 
-// Match level colors and labels
 const MATCH_LEVELS = {
-  PERFECT_MATCH: { color: 'text-green-400', bg: 'bg-green-500/20', label: 'Perfect Match', icon: <Target className="w-4 h-4" /> },
-  STRONG_MATCH: { color: 'text-emerald-400', bg: 'bg-emerald-500/20', label: 'Strong Match', icon: <Sparkles className="w-4 h-4" /> },
-  GOOD_MATCH: { color: 'text-blue-400', bg: 'bg-blue-500/20', label: 'Good Match', icon: <CheckCircle className="w-4 h-4" /> },
-  PARTIAL_MATCH: { color: 'text-yellow-400', bg: 'bg-yellow-500/20', label: 'Partial Match', icon: <Clock className="w-4 h-4" /> },
-  WEAK_MATCH: { color: 'text-red-400', bg: 'bg-red-500/20', label: 'Needs Work', icon: <AlertCircle className="w-4 h-4" /> }
+  PERFECT_MATCH: {
+    color: 'text-emerald-400',
+    bar: 'bg-emerald-400',
+    dot: 'bg-emerald-400',
+    label: 'Exceptional fit',
+  },
+  STRONG_MATCH: {
+    color: 'text-emerald-400',
+    bar: 'bg-emerald-400',
+    dot: 'bg-emerald-400',
+    label: 'Strong fit',
+  },
+  GOOD_MATCH: {
+    color: 'text-[#868DFF]',
+    bar: 'bg-[#6870FF]',
+    dot: 'bg-[#6870FF]',
+    label: 'Good fit',
+  },
+  PARTIAL_MATCH: {
+    color: 'text-amber-400',
+    bar: 'bg-amber-400',
+    dot: 'bg-amber-400',
+    label: 'Partial fit',
+  },
+  WEAK_MATCH: {
+    color: 'text-red-400',
+    bar: 'bg-red-400',
+    dot: 'bg-red-400',
+    label: 'Low alignment',
+  },
 };
 
 function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved }) {
   const [loading, setLoading] = useState(true);
   const [job, setJob] = useState(null);
   const [match, setMatch] = useState(null);
-  const [userStatus, setUserStatus] = useState(null);
   const [aiUsage, setAiUsage] = useState(null);
   const [isSaved, setIsSaved] = useState(initialSaved);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [generatingLatex, setGeneratingLatex] = useState(false);
   const [latexCode, setLatexCode] = useState(null);
+  const [copiedLatex, setCopiedLatex] = useState(false);
 
   const { user } = useAuthStore();
 
@@ -52,9 +89,8 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
       const data = await jobService.getJobDetails(jobId);
       setJob(data.job);
       setMatch(data.match);
-      setUserStatus(data.userStatus);
       setAiUsage(data.aiUsage);
-      setIsSaved(data.userStatus?.isSaved || false);
+      setIsSaved(data.userStatus?.isSaved ?? initialSaved ?? false);
     } catch (err) {
       console.error('Failed to load job details:', err);
       setError(err.response?.data?.message || 'Failed to load job details');
@@ -68,14 +104,14 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
     try {
       if (isSaved) {
         await jobService.unsaveJob(jobId);
-        toast.success('Job removed from saved');
+        toast.success('Removed from saved shortlist');
       } else {
         await jobService.saveJob(jobId);
-        toast.success('Job saved!');
+        toast.success('Saved to shortlist');
       }
       setIsSaved(!isSaved);
       onSaveToggle?.(jobId, !isSaved);
-    } catch (err) {
+    } catch {
       toast.error('Failed to update saved status');
     } finally {
       setSaving(false);
@@ -88,15 +124,14 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
     }
   };
 
-  // Generate LaTeX resume (ULTIMATE only)
   const handleGenerateLatex = async () => {
     setGeneratingLatex(true);
     try {
       const data = await jobService.generateLatexResume(jobId);
       setLatexCode(data.latex);
-      toast.success('LaTeX resume generated!');
+      toast.success('Tailored resume generated');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to generate LaTeX resume');
+      toast.error(err.response?.data?.message || 'Failed to generate tailored resume');
     } finally {
       setGeneratingLatex(false);
     }
@@ -105,7 +140,9 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
   const copyLatexToClipboard = () => {
     if (latexCode) {
       navigator.clipboard.writeText(latexCode);
-      toast.success('LaTeX code copied to clipboard!');
+      setCopiedLatex(true);
+      toast.success('LaTeX source copied');
+      setTimeout(() => setCopiedLatex(false), 1800);
     }
   };
 
@@ -118,7 +155,7 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
       a.download = `resume_${job?.company?.replace(/\s+/g, '_')}_${job?.title?.replace(/\s+/g, '_')}.tex`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('LaTeX file downloaded!');
+      toast.success('LaTeX (.tex) downloaded');
     }
   };
 
@@ -127,14 +164,13 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
       try {
         const fileName = `Resume_${job?.company?.replace(/\s+/g, '_') || 'Tailored'}.pdf`;
         downloadResumePdfFromLatex(latexCode, { name: user?.name, email: user?.email }, fileName);
-        toast.success('Tailored PDF resume downloaded!');
+        toast.success('Tailored PDF downloaded');
       } catch (err) {
         toast.error('Failed to generate PDF: ' + err.message);
       }
     }
   };
 
-  // Close on escape key
   useEffect(() => {
     const handleEsc = (e) => {
       if (e.key === 'Escape') onClose();
@@ -143,133 +179,91 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
     return () => window.removeEventListener('keydown', handleEsc);
   }, [onClose]);
 
-  // Render match score circle
-  const renderMatchScore = () => {
+  const renderMatchPanel = () => {
     if (!match) return null;
 
-    // Access denied - show upgrade prompt
     if (match.accessDenied) {
       return (
-        <div className="card p-6 bg-gradient-to-br from-dark-800 to-dark-900 border-primary-500/30">
-          <div className="text-center">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary-500/20 flex items-center justify-center">
-              <Lock className="w-8 h-8 text-primary-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-white mb-2">AI Match Analysis</h3>
-            <p className="text-dark-400 text-sm mb-4">{match.message}</p>
-            <Link
-              to="/payment"
-              className="btn-primary inline-flex items-center gap-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              Upgrade to AI Plan
-            </Link>
+        <div className="p-4 rounded-lg bg-[#0C0E13] border border-white/[0.07] space-y-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#F4F6FF]">
+            <Lock className="w-3.5 h-3.5 text-[#8A8F98]" />
+            Resume Fit Diagnostic Locked
           </div>
+          <p className="text-xs text-[#8A8F98] leading-relaxed">{match.message}</p>
+          <Link to="/payment" className="ws-btn-primary w-full text-xs py-2">
+            View AI Plans
+          </Link>
         </div>
       );
     }
 
-    // Resume required
     if (match.resumeRequired) {
       return (
-        <div className="card p-6 bg-gradient-to-br from-dark-800 to-dark-900 border-blue-500/30">
-          <div className="text-center">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-blue-500/20 flex items-center justify-center">
-              <FileText className="w-8 h-8 text-blue-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-white mb-2">Upload Resume</h3>
-            <p className="text-dark-400 text-sm mb-4">{match.message}</p>
-            <Link
-              to="/profile"
-              className="btn-primary inline-flex items-center gap-2"
-            >
-              <FileText className="w-4 h-4" />
-              Go to Profile
-            </Link>
+        <div className="p-4 rounded-lg bg-[#0C0E13] border border-white/[0.07] space-y-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#F4F6FF]">
+            <FileText className="w-3.5 h-3.5 text-[#6870FF]" />
+            Base Resume Required
           </div>
+          <p className="text-xs text-[#8A8F98] leading-relaxed">{match.message}</p>
+          <Link to="/profile" className="ws-btn-secondary w-full text-xs py-2">
+            Upload Resume in Profile
+          </Link>
         </div>
       );
     }
 
-    // Error state
     if (match.error) {
       return (
-        <div className="card p-6 bg-dark-800 border-red-500/30">
-          <div className="text-center">
-            <AlertCircle className="w-12 h-12 mx-auto mb-3 text-red-400" />
-            <p className="text-dark-400">{match.message}</p>
-          </div>
+        <div className="p-4 rounded-lg bg-red-500/5 border border-red-500/20 text-xs text-red-300 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+          <span>{match.message}</span>
         </div>
       );
     }
 
-    // Success - show match analysis
     const levelInfo = MATCH_LEVELS[match.level] || MATCH_LEVELS.PARTIAL_MATCH;
-    const circumference = 2 * Math.PI * 45;
-    const strokeDashoffset = circumference - (match.score / 100) * circumference;
 
     return (
-      <div className="card p-6 bg-gradient-to-br from-dark-800 to-dark-900">
-        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <Target className="w-5 h-5 text-primary-500" />
-          Resume Match Analysis
-        </h3>
-
-        {/* Score Circle */}
-        <div className="flex items-center justify-center mb-6">
-          <div className="relative w-32 h-32">
-            <svg className="w-32 h-32 transform -rotate-90">
-              <circle
-                cx="64"
-                cy="64"
-                r="45"
-                stroke="currentColor"
-                strokeWidth="8"
-                fill="transparent"
-                className="text-dark-700"
-              />
-              <circle
-                cx="64"
-                cy="64"
-                r="45"
-                stroke="currentColor"
-                strokeWidth="8"
-                fill="transparent"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                className={levelInfo.color}
-                style={{ transition: 'stroke-dashoffset 1s ease-out' }}
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-3xl font-bold text-white">{match.score}%</span>
-              <span className="text-xs text-dark-400">Match</span>
+      <div className="space-y-4">
+        {/* Tabular Score Header */}
+        <div className="p-4 rounded-lg bg-[#0C0E13] border border-white/[0.07]">
+          <div className="flex items-baseline justify-between gap-2 mb-2">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-semibold tracking-tight text-[#F4F6FF] tabular-nums">
+                {match.score}%
+              </span>
+              <span className="text-xs text-[#8A8F98]">alignment</span>
             </div>
+            <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${levelInfo.color}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${levelInfo.dot}`} />
+              {levelInfo.label}
+            </span>
           </div>
+          <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+            <div
+              className={`h-full rounded-full ${levelInfo.bar} transition-all duration-500`}
+              style={{ width: `${Math.min(100, Math.max(0, match.score))}%` }}
+            />
+          </div>
+          {match.summary && (
+            <p className="text-xs text-[#AEB4C2] leading-relaxed mt-3">{match.summary}</p>
+          )}
         </div>
 
-        {/* Match Level Badge */}
-        <div className={`text-center mb-4 py-2 px-4 rounded-full ${levelInfo.bg} inline-flex items-center gap-2 mx-auto`}>
-          <span>{levelInfo.icon}</span>
-          <span className={`font-semibold ${levelInfo.color}`}>{levelInfo.label}</span>
-        </div>
-
-        {/* Summary */}
-        {match.summary && (
-          <p className="text-dark-300 text-sm mb-4 text-center">{match.summary}</p>
-        )}
-
-        {/* Skills Matched */}
+        {/* Matched Skills */}
         {match.skillsMatched?.length > 0 && (
-          <div className="mb-4">
-            <h4 className="text-sm font-medium text-white mb-2 flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-green-400" />
-              Skills You Have
-            </h4>
-            <div className="flex flex-wrap gap-2">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[#E6E8F0]">Verified skills</span>
+              <span className="text-[#686D77] font-mono">{match.skillsMatched.length}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
               {match.skillsMatched.map((skill, i) => (
-                <span key={i} className="px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-400 border border-green-500/30">
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] rounded-md bg-white/[0.04] text-[#E6E8F0] border border-white/[0.07]"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   {skill}
                 </span>
               ))}
@@ -277,16 +271,20 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
           </div>
         )}
 
-        {/* Skills Missing */}
+        {/* Missing Skills */}
         {match.skillsMissing?.length > 0 && (
-          <div className="mb-4">
-            <h4 className="text-sm font-medium text-white mb-2 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-yellow-400" />
-              Skills to Develop
-            </h4>
-            <div className="flex flex-wrap gap-2">
+          <div className="space-y-2 pt-3 border-t border-white/[0.06]">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[#E6E8F0]">Gaps to address</span>
+              <span className="text-[#686D77] font-mono">{match.skillsMissing.length}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
               {match.skillsMissing.map((skill, i) => (
-                <span key={i} className="px-2 py-1 text-xs rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/30">
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] rounded-md bg-white/[0.03] text-[#AEB4C2] border border-white/[0.07]"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   {skill}
                 </span>
               ))}
@@ -296,16 +294,13 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
 
         {/* Recommendations */}
         {match.recommendations?.length > 0 && (
-          <div>
-            <h4 className="text-sm font-medium text-white mb-2 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary-400" />
-              Recommendations
-            </h4>
-            <ul className="space-y-1">
+          <div className="space-y-2 pt-3 border-t border-white/[0.06]">
+            <span className="text-xs font-medium text-[#E6E8F0] block">Tailoring guidance</span>
+            <ul className="space-y-1.5">
               {match.recommendations.map((rec, i) => (
-                <li key={i} className="text-sm text-dark-300 flex items-start gap-2">
-                  <span className="text-primary-400 mt-1">•</span>
-                  {rec}
+                <li key={i} className="text-xs text-[#8A8F98] leading-relaxed flex items-start gap-2">
+                  <span className="text-[#6870FF] font-mono text-[10px] mt-0.5">{i + 1}.</span>
+                  <span>{rec}</span>
                 </li>
               ))}
             </ul>
@@ -317,255 +312,218 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/75" onClick={onClose} />
 
-      {/* Modal - Full screen on mobile, large on desktop */}
-      <div className="relative min-h-screen flex items-start justify-center p-0 sm:p-4 sm:pt-10">
-        <div className="relative w-full sm:w-[95%] lg:w-[90%] xl:max-w-7xl bg-dark-900 sm:rounded-2xl shadow-2xl border-0 sm:border border-dark-700 min-h-screen sm:min-h-0 sm:max-h-[90vh] overflow-hidden">
-          {/* Header */}
-          <div className="sticky top-0 z-10 bg-dark-900/95 backdrop-blur-sm border-b border-dark-700 p-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">Job Details</h2>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-white transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+      <div className="relative min-h-screen flex items-start justify-center p-0 sm:p-6">
+        <div className="relative w-full max-w-6xl bg-[#0F1117] sm:rounded-xl shadow-2xl border-0 sm:border border-white/[0.09] min-h-screen sm:min-h-0 sm:max-h-[90vh] flex flex-col overflow-hidden">
+          {/* Top Dossier Bar */}
+          <div className="sticky top-0 z-10 bg-[#0F1117] border-b border-white/[0.07] px-5 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-xs font-medium text-[#8A8F98] truncate">
+                {job ? `${job.company} · ${job.source || 'Direct'}` : 'Role specification'}
+              </span>
+              {job?.postedAt && (
+                <span className="text-xs text-[#5E636E] hidden sm:inline">
+                  · Posted {new Date(job.postedAt).toLocaleDateString()}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {job && (
+                <>
+                  <button
+                    onClick={handleSaveToggle}
+                    disabled={saving}
+                    className={`ws-btn-secondary py-1.5 px-3 text-xs ${
+                      isSaved ? 'border-[#6870FF]/50 text-[#C9CEFF]' : ''
+                    }`}
+                  >
+                    {saving ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : isSaved ? (
+                      <BookmarkCheck className="w-3.5 h-3.5 text-[#6870FF]" />
+                    ) : (
+                      <Bookmark className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isSaved ? 'Saved' : 'Save'}</span>
+                  </button>
+                  <button
+                    onClick={handleApply}
+                    className="ws-btn-contrast py-1.5 px-3.5 text-xs"
+                  >
+                    <span>Apply on portal</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+              <button
+                onClick={onClose}
+                className="p-1.5 rounded-md hover:bg-white/[0.06] text-[#8A8F98] hover:text-white transition-colors ml-1"
+                title="Close (Esc)"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          {/* Content */}
-          <div className="overflow-y-auto max-h-[calc(100vh-80px)] sm:max-h-[calc(90vh-80px)]">
+          {/* Body */}
+          <div className="overflow-y-auto flex-1">
             {loading ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />
+              <div className="flex items-center justify-center py-24">
+                <Loader2 className="w-6 h-6 text-[#6870FF] animate-spin" />
               </div>
             ) : error ? (
-              <div className="flex flex-col items-center justify-center py-20">
-                <AlertCircle className="w-12 h-12 text-red-400 mb-4" />
-                <p className="text-dark-400">{error}</p>
-                <button
-                  onClick={fetchJobDetails}
-                  className="mt-4 btn-secondary"
-                >
-                  Try Again
+              <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
+                <AlertCircle className="w-8 h-8 text-red-400 mb-3" />
+                <p className="text-sm text-[#AEB4C2]">{error}</p>
+                <button onClick={fetchJobDetails} className="mt-4 ws-btn-secondary text-xs">
+                  Retry
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-6">
-                {/* Left Column - Main Details & Description */}
-                <div className="lg:col-span-8 space-y-6">
-                  {/* Job Header Card */}
-                  <div className="bg-dark-800/50 backdrop-blur-sm p-6 rounded-2xl border border-dark-700/50">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                      <div className="min-w-0 flex-1">
-                        <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">{job.title}</h1>
-                        <p className="text-lg text-primary-400 font-medium mb-4">{job.company}</p>
+              <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.07]">
+                {/* Left 8 Cols: Job Specification & Description */}
+                <div className="lg:col-span-8 p-5 sm:p-7 space-y-6">
+                  <div>
+                    <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F6FF] leading-snug">
+                      {job.title}
+                    </h1>
+                    <p className="text-sm font-medium text-[#868DFF] mt-1">{job.company}</p>
 
-                        {/* Metadata */}
-                        <div className="flex flex-wrap gap-2">
-                          {job.location && (
-                            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-700/50 text-dark-300 text-sm border border-dark-600/50">
-                              <MapPin className="w-3.5 h-3.5" />
-                              {job.location}
-                            </span>
-                          )}
-                          {job.type && (
-                            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-700/50 text-dark-300 text-sm border border-dark-600/50">
-                              <Briefcase className="w-3.5 h-3.5" />
-                              {job.type.replace('_', ' ')}
-                            </span>
-                          )}
-                          {job.experience && (
-                            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-dark-700/50 text-dark-300 text-sm border border-dark-600/50">
-                              <Clock className="w-3.5 h-3.5" />
-                              {job.experience}
-                            </span>
-                          )}
-                          {job.salary && (
-                            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/10 text-green-400 text-sm border border-green-500/20">
-                              <DollarSign className="w-3.5 h-3.5" />
-                              {job.salary}
-                            </span>
-                          )}
-                          {job.isRemote && (
-                            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 text-blue-400 text-sm border border-blue-500/20">
-                              <Globe className="w-3.5 h-3.5" />
-                              Remote
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Prominent Match Score in Header */}
-                      {match && !match.error && !match.accessDenied && !match.resumeRequired && (
-                        <div className="flex items-center gap-4 bg-dark-700/30 p-4 rounded-2xl border border-dark-700/50 min-w-[200px]">
-                          <div className="relative w-16 h-16">
-                            <svg className="w-16 h-16 transform -rotate-90">
-                              <circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="4" fill="transparent" className="text-dark-700" />
-                              <circle
-                                cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="4" fill="transparent"
-                                strokeDasharray={2 * Math.PI * 28}
-                                strokeDashoffset={2 * Math.PI * 28 - (match.score / 100) * (2 * Math.PI * 28)}
-                                strokeLinecap="round"
-                                className={MATCH_LEVELS[match.level]?.color || 'text-primary-500'}
-                              />
-                            </svg>
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <span className="text-base font-bold text-white">{match.score}%</span>
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-xs text-dark-400 font-medium uppercase tracking-wider">AI Match</div>
-                            <div className={`text-sm font-bold ${MATCH_LEVELS[match.level]?.color || 'text-white'}`}>
-                              {MATCH_LEVELS[match.level]?.label || 'Analyzed'}
-                            </div>
-                          </div>
-                        </div>
+                    <div className="flex flex-wrap items-center gap-2 mt-4">
+                      {job.location && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] text-xs text-[#CBD0DC]">
+                          <MapPin className="w-3.5 h-3.5 text-[#8A8F98]" />
+                          {job.location}
+                        </span>
                       )}
-                    </div>
-
-                    <div className="mt-4 pt-4 border-t border-dark-700/50 flex justify-between items-center">
-                      <p className="text-dark-500 text-xs md:text-sm">
-                        Source: {job.source} • Posted {job.postedAt ? new Date(job.postedAt).toLocaleDateString() : 'Recently'}
-                      </p>
+                      {job.type && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] text-xs text-[#CBD0DC]">
+                          <Briefcase className="w-3.5 h-3.5 text-[#8A8F98]" />
+                          {job.type.replace('_', ' ')}
+                        </span>
+                      )}
+                      {job.experience && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] text-xs text-[#CBD0DC]">
+                          <Clock className="w-3.5 h-3.5 text-[#8A8F98]" />
+                          {job.experience}
+                        </span>
+                      )}
+                      {job.salary && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-300 tabular-nums">
+                          <DollarSign className="w-3.5 h-3.5" />
+                          {job.salary}
+                        </span>
+                      )}
+                      {job.isRemote && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] text-xs text-[#CBD0DC]">
+                          <Globe className="w-3.5 h-3.5 text-[#6870FF]" />
+                          Remote
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  {/* Description Card */}
-                  <div className="bg-dark-800/50 backdrop-blur-sm p-5 rounded-2xl border border-dark-700/50">
-                    <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                      <FileText className="w-5 h-5 text-primary-500" />
-                      Job Description
-                    </h3>
+                  <div className="pt-5 border-t border-white/[0.07]">
+                    <h2 className="text-xs font-medium text-[#8A8F98] mb-3">Role description</h2>
                     <div
-                      className="prose prose-invert prose-sm max-w-none text-dark-300 leading-relaxed
-                        prose-p:my-3 prose-strong:text-white prose-ul:my-2 prose-li:my-1
-                        prose-headings:text-white prose-headings:mt-4 prose-headings:mb-2"
+                      className="prose prose-invert prose-sm max-w-none text-[#CBD0DC] leading-relaxed
+                        prose-p:my-2.5 prose-strong:text-[#F4F6FF] prose-ul:my-2 prose-li:my-1
+                        prose-headings:text-[#F4F6FF] prose-headings:font-semibold prose-headings:mt-5 prose-headings:mb-2"
                       dangerouslySetInnerHTML={{
-                        __html: job.description || '<p>No description available. Click "Apply Now" to view full details on the company website.</p>'
+                        __html:
+                          job.description ||
+                          '<p>Full job specification is hosted on the employer portal. Select "Apply on portal" to review complete details.</p>',
                       }}
                     />
                   </div>
-
-                  {/* Action Buttons - Sticky on mobile */}
-                  <div className="sticky bottom-0 lg:static bg-dark-900/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none p-4 lg:p-0 border-t border-dark-700 lg:border-0 -mx-4 -mb-4 lg:mx-0 lg:mb-0 z-20 flex gap-3">
-                    <button
-                      onClick={handleApply}
-                      className="btn-primary flex-1 flex items-center justify-center gap-2 py-3 md:py-2"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      Apply Now
-                    </button>
-                    <button
-                      onClick={handleSaveToggle}
-                      disabled={saving}
-                      className={`btn-secondary flex items-center gap-2 py-3 md:py-2 ${isSaved ? 'text-primary-400 border-primary-500' : ''}`}
-                    >
-                      {saving ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : isSaved ? (
-                        <BookmarkCheck className="w-4 h-4" />
-                      ) : (
-                        <Bookmark className="w-4 h-4" />
-                      )}
-                      {isSaved ? 'Saved' : 'Save'}
-                    </button>
-                  </div>
                 </div>
 
-                {/* Right Column - Sidebar (AI Tools) */}
-                <div className="lg:col-span-4 space-y-6">
-                  {/* LaTeX / PDF Resume Generator - Unlocked for all logged-in users */}
-                  {true && (
-                    <div className="bg-gradient-to-br from-primary-900/15 to-dark-800/80 backdrop-blur-sm p-5 rounded-2xl border border-primary-500/30 shadow-lg shadow-primary-500/5">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                          <FileCode className="w-5 h-5 text-primary-400" />
-                          Tailored PDF Resume
-                        </h3>
-                        <span className="text-[10px] font-bold bg-primary-500/20 text-primary-300 px-2 py-0.5 rounded border border-primary-500/30 uppercase tracking-tighter">AI Unlocked</span>
-                      </div>
-                      <p className="text-dark-400 text-sm mb-4">
-                        Generate a downloadable ATS-friendly PDF & LaTeX resume tailored for this job posting.
-                      </p>
-
-                      {!latexCode ? (
-                        <button
-                          onClick={handleGenerateLatex}
-                          disabled={generatingLatex}
-                          className="btn-primary w-full flex items-center justify-center gap-2 py-2.5"
-                        >
-                          {generatingLatex ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              Generating...
-                            </>
-                          ) : (
-                            <>
-                              <FileCode className="w-4 h-4" />
-                              Generate Tailored Resume
-                            </>
-                          )}
-                        </button>
-                      ) : (
-                        <div className="space-y-3">
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              onClick={downloadPdfResume}
-                              className="btn-primary flex-1 bg-gradient-to-r from-[#6870FF] to-[#5258E8] border-0 flex items-center justify-center gap-2 text-xs py-2"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              Download PDF
-                            </button>
-                            <button
-                              onClick={downloadLatex}
-                              className="btn-secondary flex items-center justify-center gap-1.5 text-xs py-2 px-3"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              .tex
-                            </button>
-                            <button
-                              onClick={copyLatexToClipboard}
-                              className="btn-secondary flex items-center justify-center gap-1.5 text-xs py-2 px-3"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                              Copy
-                            </button>
-                          </div>
-                          <div className="bg-dark-900/50 rounded-lg p-3 max-h-32 overflow-y-auto border border-dark-700/50">
-                            <pre className="text-[10px] text-dark-400 font-mono whitespace-pre-wrap break-all">
-                              {latexCode.substring(0, 500)}...
-                            </pre>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Match Analysis */}
-                  <div className="bg-dark-800/50 backdrop-blur-sm rounded-2xl border border-dark-700/50">
-                    <div className="p-5">
-                      <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-primary-500" />
-                        Detailed Analysis
+                {/* Right 4 Cols: Tailored Resume & Fit Diagnostics */}
+                <div className="lg:col-span-4 p-5 sm:p-6 bg-[#0C0E13]/50 space-y-6">
+                  {/* Tailored Resume Generator */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-[#F4F6FF] flex items-center gap-2">
+                        <FileCode className="w-4 h-4 text-[#6870FF]" />
+                        Tailored Resume
                       </h3>
-                      {renderMatchScore()}
+                      <span className="text-[10px] font-mono text-[#8A8F98] px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.07]">
+                        PDF + .tex
+                      </span>
                     </div>
+                    <p className="text-xs text-[#8A8F98] leading-relaxed">
+                      Compile an ATS-ready PDF and LaTeX source calibrated specifically for this posting.
+                    </p>
+
+                    {!latexCode ? (
+                      <button
+                        onClick={handleGenerateLatex}
+                        disabled={generatingLatex}
+                        className="ws-btn-primary w-full text-xs py-2.5"
+                      >
+                        {generatingLatex ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Compiling tailored resume...
+                          </>
+                        ) : (
+                          <>
+                            <FileCode className="w-3.5 h-3.5" />
+                            Generate tailored resume
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={downloadPdfResume}
+                            className="ws-btn-primary flex-1 text-xs py-2"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            PDF
+                          </button>
+                          <button
+                            onClick={downloadLatex}
+                            className="ws-btn-secondary text-xs py-2 px-2.5 font-mono"
+                          >
+                            .tex
+                          </button>
+                          <button
+                            onClick={copyLatexToClipboard}
+                            className="ws-btn-secondary text-xs py-2 px-2.5"
+                            title="Copy LaTeX"
+                          >
+                            {copiedLatex ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                        <div className="bg-[#090A0E] rounded-lg p-2.5 max-h-28 overflow-y-auto border border-white/[0.06]">
+                          <pre className="text-[10px] text-[#8A8F98] font-mono whitespace-pre-wrap break-words">
+                            {latexCode.substring(0, 480)}...
+                          </pre>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {/* AI Usage Info */}
-                  {aiUsage && (
-                    <div className="text-center text-xs text-dark-500">
-                      AI Usage: {aiUsage.isUnlimited ? '∞ Unlimited' : `${aiUsage.used}/${aiUsage.limit}`}
-                      {!aiUsage.isUnlimited && aiUsage.remaining <= 1 && aiUsage.remaining > 0 && (
-                        <span className="text-yellow-400 ml-1">• {aiUsage.remaining} left</span>
+                  {/* Fit Diagnostic */}
+                  <div className="pt-5 border-t border-white/[0.07] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-[#F4F6FF]">Fit Diagnostic</h3>
+                      {aiUsage && (
+                        <span className="text-[11px] font-mono text-[#686D77]">
+                          {aiUsage.isUnlimited ? 'Unlimited' : `${aiUsage.used}/${aiUsage.limit} quota`}
+                        </span>
                       )}
                     </div>
-                  )}
+                    {renderMatchPanel()}
+                  </div>
                 </div>
               </div>
             )}

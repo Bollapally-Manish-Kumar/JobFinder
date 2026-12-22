@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "test": "node --test test/latex.test.js test/auth.test.js test/ai.test.js",
+    "test": "node --test test/latex.test.js test/auth.test.js test/ai.test.js test/safeUrl.test.js test/jobUrlGuard.test.js test/axonApplyWorkflow.test.js",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",

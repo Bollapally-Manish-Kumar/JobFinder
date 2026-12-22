@@ -45,7 +45,6 @@ function Disclaimer() {
                 All job listings displayed on GoAxonAI are sourced from publicly available APIs and official job boards, including:
               </p>
               <ul className="list-disc list-inside space-y-1 ml-4">
-                <li>Adzuna API</li>
                 <li>Arbeitnow API</li>
                 <li>Remotive API</li>
                 <li>The Muse API</li>

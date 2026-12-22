@@ -4,7 +4,7 @@
  * Upgrades sequential scraping into a structured, telemetry-backed ingestion pipeline:
  *  - Concurrent worker pool for fast unlimited ATS & public JSON feeds (4x faster)
  *  - Polite-spaced queue for MNC Workday CXS career portals (NVIDIA, Adobe, PwC, etc.)
- *  - Quota-protected daily lane for capped aggregator APIs (Adzuna, JSearch, Jooble)
+ *  - Quota-protected daily lane for capped aggregator APIs (Jooble)
  *  - Smart URL Auto-Detector to ingest any Greenhouse, Lever, Ashby, SmartRecruiters,
  *    or Workday career portal on demand from a single URL
  */
@@ -19,8 +19,6 @@ import { ArbeitnowScraper } from '../scrapers/ArbeitnowScraper.js';
 import { RemotiveScraper } from '../scrapers/RemotiveAPIScraper.js';
 import { TheMuseScraper } from '../scrapers/TheMuseScraper.js';
 import { JobicyScraper } from '../scrapers/JobicyScraper.js';
-import { AdzunaScraper } from '../scrapers/AdzunaScraper.js';
-import { JSearchScraper } from '../scrapers/JSearchScraper.js';
 import { JoobleScraper } from '../scrapers/JoobleScraper.js';
 
 const connectorTelemetry = new Map();
@@ -139,13 +137,11 @@ export async function runWorkdaySync() {
 }
 
 /**
- * Tier 2: Quota-managed aggregator APIs (Adzuna, JSearch, Jooble)
+ * Tier 2: Quota-managed aggregator APIs (Jooble)
  */
 export async function runTier2QuotaSync() {
   const startedAt = Date.now();
   const quotaConnectors = [
-    new AdzunaScraper(),
-    new JSearchScraper(),
     new JoobleScraper()
   ];
   const results = await runWithConcurrency(quotaConnectors, 2, runConnector);
