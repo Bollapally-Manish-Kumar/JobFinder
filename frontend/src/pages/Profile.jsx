@@ -33,7 +33,35 @@ const buildFormData = (profileData) => ({
   portfolio: profileData?.portfolio || '',
   experienceYears: profileData?.experienceYears?.toString() || '',
   currentCompany: profileData?.currentCompany || '',
-  currentTitle: profileData?.currentTitle || ''
+  currentTitle: profileData?.currentTitle || '',
+  address: profileData?.address || '',
+  state: profileData?.state || '',
+  zipCode: profileData?.zipCode || '',
+  gender: profileData?.gender || '',
+  dateOfBirth: profileData?.dateOfBirth || '',
+  nationality: profileData?.nationality || '',
+  highestEducation: profileData?.highestEducation || '',
+  university: profileData?.university || '',
+  graduationYear: profileData?.graduationYear?.toString() || '',
+  major: profileData?.major || '',
+  gpa: profileData?.gpa || '',
+  noticePeriod: profileData?.noticePeriod || '',
+  expectedSalary: profileData?.expectedSalary || '',
+  currentSalary: profileData?.currentSalary || '',
+  skills: profileData?.skills || '',
+  workAuthorization: profileData?.workAuthorization || '',
+  willingToRelocate:
+    profileData?.willingToRelocate === true
+      ? 'true'
+      : profileData?.willingToRelocate === false
+        ? 'false'
+        : '',
+  remotePreference: profileData?.remotePreference || '',
+  preferredLocations: profileData?.preferredLocations || '',
+  preferredRoles: profileData?.preferredRoles || '',
+  github: profileData?.github || '',
+  twitter: profileData?.twitter || '',
+  website: profileData?.website || ''
 });
 
 function Profile() {
@@ -47,17 +75,7 @@ function Profile() {
   const fileInputRef = useRef(null);
 
   // Form state for profile editing
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    city: '',
-    country: 'India',
-    linkedin: '',
-    portfolio: '',
-    experienceYears: '',
-    currentCompany: '',
-    currentTitle: ''
-  });
+  const [formData, setFormData] = useState(() => buildFormData(null));
 
   useEffect(() => {
     fetchProfile();
@@ -196,6 +214,40 @@ function Profile() {
   };
 
   const planConfig = PLAN_CONFIG[profile?.plan] || PLAN_CONFIG.BASIC;
+
+  const extendedDetails = profile
+    ? [
+        { label: 'Gender', value: profile.gender },
+        { label: 'Date of Birth', value: profile.dateOfBirth },
+        { label: 'Nationality', value: profile.nationality },
+        {
+          label: 'Address',
+          value: [profile.address, profile.state, profile.zipCode].filter(Boolean).join(', ')
+        },
+        { label: 'Highest Education', value: profile.highestEducation },
+        { label: 'University', value: profile.university },
+        { label: 'Graduation Year', value: profile.graduationYear },
+        { label: 'Major', value: profile.major },
+        { label: 'GPA', value: profile.gpa },
+        { label: 'Notice Period', value: profile.noticePeriod },
+        { label: 'Expected Salary', value: profile.expectedSalary },
+        { label: 'Current Salary', value: profile.currentSalary },
+        { label: 'Skills', value: profile.skills },
+        { label: 'Work Authorization', value: profile.workAuthorization },
+        {
+          label: 'Willing to Relocate',
+          value:
+            profile.willingToRelocate === true
+              ? 'Yes'
+              : profile.willingToRelocate === false
+                ? 'No'
+                : null
+        },
+        { label: 'Remote Preference', value: profile.remotePreference },
+        { label: 'Preferred Locations', value: profile.preferredLocations },
+        { label: 'Preferred Roles', value: profile.preferredRoles }
+      ].filter((item) => item.value !== null && item.value !== undefined && item.value !== '')
+    : [];
 
   if (loading) {
     return (
@@ -373,13 +425,344 @@ function Profile() {
 
               {/* Portfolio */}
               <div className="md:col-span-2">
-                <label className="text-dark-400 text-sm mb-1 block">Portfolio / GitHub URL</label>
+                <label className="text-dark-400 text-sm mb-1 block">Portfolio URL</label>
                 <input
                   type="url"
                   name="portfolio"
                   value={formData.portfolio}
                   onChange={handleInputChange}
+                  placeholder="https://yourportfolio.com"
+                  className="input w-full"
+                />
+              </div>
+
+              {/* Contact & Personal */}
+              <div className="md:col-span-2 border-t border-dark-700 pt-4 mt-2">
+                <h3 className="text-white font-medium">Contact &amp; Personal</h3>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="text-dark-400 text-sm mb-1 block">Address</label>
+                <input
+                  type="text"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleInputChange}
+                  placeholder="Street address"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">State</label>
+                <input
+                  type="text"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleInputChange}
+                  placeholder="Karnataka, Maharashtra, etc."
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Zip / Postal Code</label>
+                <input
+                  type="text"
+                  name="zipCode"
+                  value={formData.zipCode}
+                  onChange={handleInputChange}
+                  placeholder="560001"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Gender</label>
+                <select
+                  name="gender"
+                  value={formData.gender}
+                  onChange={handleInputChange}
+                  className="input w-full"
+                >
+                  <option value="">Select</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                  {formData.gender &&
+                    !['Male', 'Female', 'Other', 'Prefer not to say'].includes(formData.gender) && (
+                      <option value={formData.gender}>{formData.gender}</option>
+                    )}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Date of Birth</label>
+                <input
+                  type="date"
+                  name="dateOfBirth"
+                  value={formData.dateOfBirth}
+                  onChange={handleInputChange}
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Nationality</label>
+                <input
+                  type="text"
+                  name="nationality"
+                  value={formData.nationality}
+                  onChange={handleInputChange}
+                  placeholder="Indian"
+                  className="input w-full"
+                />
+              </div>
+
+              {/* Education */}
+              <div className="md:col-span-2 border-t border-dark-700 pt-4 mt-2">
+                <h3 className="text-white font-medium">Education</h3>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Highest Education</label>
+                <select
+                  name="highestEducation"
+                  value={formData.highestEducation}
+                  onChange={handleInputChange}
+                  className="input w-full"
+                >
+                  <option value="">Select</option>
+                  <option value="High School">High School</option>
+                  <option value="Diploma">Diploma</option>
+                  <option value="Bachelors">Bachelors</option>
+                  <option value="Masters">Masters</option>
+                  <option value="PhD">PhD</option>
+                  <option value="Other">Other</option>
+                  {formData.highestEducation &&
+                    !['High School', 'Diploma', 'Bachelors', 'Masters', 'PhD', 'Other'].includes(
+                      formData.highestEducation
+                    ) && (
+                      <option value={formData.highestEducation}>{formData.highestEducation}</option>
+                    )}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">University / College</label>
+                <input
+                  type="text"
+                  name="university"
+                  value={formData.university}
+                  onChange={handleInputChange}
+                  placeholder="University name"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Graduation Year</label>
+                <input
+                  type="number"
+                  name="graduationYear"
+                  value={formData.graduationYear}
+                  onChange={handleInputChange}
+                  placeholder="2025"
+                  min="1950"
+                  max="2040"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Major / Field of Study</label>
+                <input
+                  type="text"
+                  name="major"
+                  value={formData.major}
+                  onChange={handleInputChange}
+                  placeholder="Computer Science"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">GPA</label>
+                <input
+                  type="text"
+                  name="gpa"
+                  value={formData.gpa}
+                  onChange={handleInputChange}
+                  placeholder="8.5/10"
+                  className="input w-full"
+                />
+              </div>
+
+              {/* Work Details */}
+              <div className="md:col-span-2 border-t border-dark-700 pt-4 mt-2">
+                <h3 className="text-white font-medium">Work Details</h3>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Notice Period</label>
+                <input
+                  type="text"
+                  name="noticePeriod"
+                  value={formData.noticePeriod}
+                  onChange={handleInputChange}
+                  placeholder="30 days, Immediate"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Expected Salary</label>
+                <input
+                  type="text"
+                  name="expectedSalary"
+                  value={formData.expectedSalary}
+                  onChange={handleInputChange}
+                  placeholder="6 LPA"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Current Salary</label>
+                <input
+                  type="text"
+                  name="currentSalary"
+                  value={formData.currentSalary}
+                  onChange={handleInputChange}
+                  placeholder="4 LPA"
+                  className="input w-full"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="text-dark-400 text-sm mb-1 block">Skills</label>
+                <textarea
+                  name="skills"
+                  value={formData.skills}
+                  onChange={handleInputChange}
+                  placeholder="React, Node.js, PostgreSQL"
+                  rows={2}
+                  className="input w-full"
+                />
+              </div>
+
+              {/* Work Authorization & Preferences */}
+              <div className="md:col-span-2 border-t border-dark-700 pt-4 mt-2">
+                <h3 className="text-white font-medium">Work Authorization &amp; Preferences</h3>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Work Authorization</label>
+                <input
+                  type="text"
+                  name="workAuthorization"
+                  value={formData.workAuthorization}
+                  onChange={handleInputChange}
+                  placeholder="Citizen, H1B, Work Permit"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Willing to Relocate</label>
+                <select
+                  name="willingToRelocate"
+                  value={formData.willingToRelocate}
+                  onChange={handleInputChange}
+                  className="input w-full"
+                >
+                  <option value="">Not specified</option>
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Remote Preference</label>
+                <select
+                  name="remotePreference"
+                  value={formData.remotePreference}
+                  onChange={handleInputChange}
+                  className="input w-full"
+                >
+                  <option value="">Select</option>
+                  <option value="Remote">Remote</option>
+                  <option value="Onsite">Onsite</option>
+                  <option value="Hybrid">Hybrid</option>
+                  {formData.remotePreference &&
+                    !['Remote', 'Onsite', 'Hybrid'].includes(formData.remotePreference) && (
+                      <option value={formData.remotePreference}>{formData.remotePreference}</option>
+                    )}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Preferred Locations</label>
+                <input
+                  type="text"
+                  name="preferredLocations"
+                  value={formData.preferredLocations}
+                  onChange={handleInputChange}
+                  placeholder="Bengaluru, Remote"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Preferred Roles</label>
+                <input
+                  type="text"
+                  name="preferredRoles"
+                  value={formData.preferredRoles}
+                  onChange={handleInputChange}
+                  placeholder="Frontend Developer, Full Stack Developer"
+                  className="input w-full"
+                />
+              </div>
+
+              {/* Links */}
+              <div className="md:col-span-2 border-t border-dark-700 pt-4 mt-2">
+                <h3 className="text-white font-medium">Links</h3>
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">GitHub URL</label>
+                <input
+                  type="url"
+                  name="github"
+                  value={formData.github}
+                  onChange={handleInputChange}
                   placeholder="https://github.com/yourprofile"
+                  className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-dark-400 text-sm mb-1 block">Twitter / X URL</label>
+                <input
+                  type="url"
+                  name="twitter"
+                  value={formData.twitter}
+                  onChange={handleInputChange}
+                  placeholder="https://x.com/yourhandle"
+                  className="input w-full"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="text-dark-400 text-sm mb-1 block">Website URL</label>
+                <input
+                  type="url"
+                  name="website"
+                  value={formData.website}
+                  onChange={handleInputChange}
+                  placeholder="https://yourwebsite.com"
                   className="input w-full"
                 />
               </div>
@@ -457,10 +840,10 @@ function Profile() {
               </div>
 
               {/* Links */}
-              {(profile?.linkedin || profile?.portfolio) && (
+              {(profile?.linkedin || profile?.portfolio || profile?.github || profile?.twitter || profile?.website) && (
                 <div className="flex items-center gap-3">
                   <LinkIcon className="w-4 h-4 text-dark-500" />
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap gap-4">
                     {profile?.linkedin && (
                       <a href={safeUrl(profile.linkedin)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
                         LinkedIn ↗
@@ -471,6 +854,36 @@ function Profile() {
                         Portfolio ↗
                       </a>
                     )}
+                    {profile?.github && (
+                      <a href={safeUrl(profile.github)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
+                        GitHub ↗
+                      </a>
+                    )}
+                    {profile?.twitter && (
+                      <a href={safeUrl(profile.twitter)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
+                        Twitter / X ↗
+                      </a>
+                    )}
+                    {profile?.website && (
+                      <a href={safeUrl(profile.website)} target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 text-sm">
+                        Website ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Additional Details */}
+              {extendedDetails.length > 0 && (
+                <div className="pt-2 border-t border-dark-700">
+                  <label className="text-dark-500 text-xs">Additional Details</label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 mt-2">
+                    {extendedDetails.map((item) => (
+                      <div key={item.label}>
+                        <label className="text-dark-500 text-xs">{item.label}</label>
+                        <p className="text-white text-sm break-words">{item.value}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
