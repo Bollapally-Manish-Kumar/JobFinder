@@ -5,6 +5,43 @@
 
 import prisma from '../utils/prisma.js';
 
+export const AI_QUOTA_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+export const isAIQuotaWindowExpired = (resetAt, now = new Date()) =>
+  Boolean(resetAt) && now.getTime() - new Date(resetAt).getTime() >= AI_QUOTA_WINDOW_MS;
+
+export const getUserForAIQuota = async (userId, { startWindow = true } = {}) => {
+  const select = {
+    id: true,
+    email: true,
+    role: true,
+    plan: true,
+    aiMatchCount: true,
+    aiMatchResetAt: true
+  };
+  const user = await prisma.user.findUnique({ where: { id: userId }, select });
+  if (!user) return null;
+
+  const now = new Date();
+  const expired = isAIQuotaWindowExpired(user.aiMatchResetAt, now);
+  const uninitialized = !user.aiMatchResetAt && startWindow;
+  if (!expired && !uninitialized) return user;
+
+  const where = expired
+    ? { id: userId, aiMatchResetAt: { lte: new Date(now.getTime() - AI_QUOTA_WINDOW_MS) } }
+    : { id: userId, aiMatchResetAt: null };
+  const reset = await prisma.user.updateMany({
+    where,
+    data: { aiMatchCount: 0, aiMatchResetAt: now }
+  });
+
+  if (reset.count > 0) {
+    return { ...user, aiMatchCount: 0, aiMatchResetAt: now };
+  }
+
+  return prisma.user.findUnique({ where: { id: userId }, select });
+};
+
 export const ROLES = {
   ADMIN: 'ADMIN',
   USER: 'USER'
@@ -73,7 +110,7 @@ export const RBAC_POLICY = {
         PERMISSIONS.APPLICATIONS_TRACK
       ],
       quotas: {
-        aiMatchesLimit: 5,
+        aiMatchesLimit: 1,
         resumeBuildsLimit: 3,
         trackedAppsLimit: 100,
         rateLimitBypass: false
@@ -94,7 +131,7 @@ export const RBAC_POLICY = {
         PERMISSIONS.APPLICATIONS_TRACK
       ],
       quotas: {
-        aiMatchesLimit: 15,
+        aiMatchesLimit: 3,
         resumeBuildsLimit: 25,
         trackedAppsLimit: 300,
         rateLimitBypass: false
@@ -115,7 +152,7 @@ export const RBAC_POLICY = {
         PERMISSIONS.APPLICATIONS_TRACK
       ],
       quotas: {
-        aiMatchesLimit: 50,
+        aiMatchesLimit: 5,
         resumeBuildsLimit: 40,
         trackedAppsLimit: 500,
         rateLimitBypass: false
@@ -136,7 +173,7 @@ export const RBAC_POLICY = {
         PERMISSIONS.APPLICATIONS_TRACK
       ],
       quotas: {
-        aiMatchesLimit: 150,
+        aiMatchesLimit: 6,
         resumeBuildsLimit: 75,
         trackedAppsLimit: 1000,
         rateLimitBypass: false
@@ -257,12 +294,13 @@ export const enforceAIQuota = async (req, res, next) => {
     }
 
     // Fetch fresh user aiMatchCount
-    const freshUser = await prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: { id: true, email: true, role: true, plan: true, aiMatchCount: true }
-    });
+    const freshUser = await getUserForAIQuota(req.user.id);
 
-    const rbac = getUserRBACProfile(freshUser || req.user);
+    if (!freshUser) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+
+    const rbac = getUserRBACProfile(freshUser);
     req.rbac = rbac;
 
     // Admins always have unlimited access
@@ -270,22 +308,43 @@ export const enforceAIQuota = async (req, res, next) => {
       return next();
     }
 
-    if (rbac.quotas.aiMatchesRemaining <= 0) {
+    const reservation = await prisma.user.updateMany({
+      where: {
+        id: freshUser.id,
+        aiMatchCount: { lt: rbac.quotas.aiMatchesLimit }
+      },
+      data: { aiMatchCount: { increment: 1 } }
+    });
+
+    if (reservation.count === 0) {
+      const latestUser = await prisma.user.findUnique({
+        where: { id: freshUser.id },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          plan: true,
+          aiMatchCount: true,
+          aiMatchResetAt: true
+        }
+      });
+      const latestRbac = getUserRBACProfile(latestUser || freshUser);
+      req.rbac = latestRbac;
+
       return res.status(403).json({
         success: false,
         error: 'RBAC Quota Limit Reached',
-        message: `You have used all ${rbac.quotas.aiMatchesLimit} AI operations allowed for your ${rbac.label}. Upgrade your plan to unlock higher limits.`,
+        message: `You have used all ${latestRbac.quotas.aiMatchesLimit} AI operations allowed for your ${latestRbac.label}. Upgrade your plan to unlock higher limits.`,
         code: 'RBAC_QUOTA_EXCEEDED',
-        currentRole: rbac.role,
-        currentPlan: rbac.plan,
-        quotas: rbac.quotas
+        currentRole: latestRbac.role,
+        currentPlan: latestRbac.plan,
+        quotas: latestRbac.quotas
       });
     }
 
-    // Increment user's AI usage count
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { aiMatchCount: { increment: 1 } }
+    req.rbac = getUserRBACProfile({
+      ...freshUser,
+      aiMatchCount: freshUser.aiMatchCount + 1
     });
 
     next();
@@ -298,6 +357,9 @@ export default {
   ROLES,
   PERMISSIONS,
   RBAC_POLICY,
+  AI_QUOTA_WINDOW_MS,
+  isAIQuotaWindowExpired,
+  getUserForAIQuota,
   getUserRBACProfile,
   requirePermission,
   enforceAIQuota

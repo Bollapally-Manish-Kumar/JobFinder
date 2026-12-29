@@ -2,9 +2,9 @@
  * QR Payment Controller - QR Code-Based Payment System
  * 
  * Plans:
- * - BASIC_PLUS: ₹10 - 3 AI matches
- * - AI: ₹20 - 5 AI matches
- * - PRO_PLUS: ₹30 - 6 AI matches
+ * - BASIC_PLUS: ₹10 - 3 AI operations per 30 days
+ * - AI: ₹20 - 5 AI operations per 30 days
+ * - PRO_PLUS: ₹30 - 6 AI operations per 30 days
  * - ULTIMATE: ₹50 - Unlimited AI + LaTeX resume
  * 
  * Flow:
@@ -28,28 +28,28 @@ const PLANS = {
     days: 30,
     name: 'Basic Plus',
     aiMatches: 3,
-    features: ['3 AI job matches', 'Unlimited job access', 'Resume builder', 'Save & track jobs']
+    features: ['3 AI operations per 30 days', 'Unlimited job access', 'Resume builder', 'Save & track jobs']
   },
   AI: {
     amount: 20,
     days: 30,
     name: 'AI Pro',
     aiMatches: 5,
-    features: ['5 AI job matches', 'All Basic Plus features', 'Match score analysis', 'Skills gap insights']
+    features: ['5 AI operations per 30 days', 'All Basic Plus features', 'Match score analysis', 'Skills gap insights']
   },
   PRO_PLUS: {
     amount: 30,
     days: 30,
     name: 'Pro Plus',
     aiMatches: 6,
-    features: ['6 AI job matches', 'All AI Pro features', 'Priority support', 'Early access']
+    features: ['6 AI operations per 30 days', 'All AI Pro features', 'Priority support', 'Early access']
   },
   ULTIMATE: {
     amount: 50,
     days: 30,
     name: 'Ultimate',
     aiMatches: 'Unlimited',
-    features: ['Unlimited AI matches', 'LaTeX resume generator', 'Job-specific resumes', 'All Pro Plus features']
+    features: ['Unlimited AI operations', 'LaTeX resume generator', 'Job-specific resumes', 'All Pro Plus features']
   }
 };
 

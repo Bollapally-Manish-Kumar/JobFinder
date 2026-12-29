@@ -46,7 +46,7 @@ router.post(
 );
 
 // Task 1: Job-Description Processing & JD-Resume Matching Prototype (RBAC permission + quota check)
-router.post('/parse-jd', requirePermission(PERMISSIONS.AI_JD_MATCH), parseJobDescription);
+router.post('/parse-jd', requirePermission(PERMISSIONS.AI_JD_MATCH), enforceAIQuota, parseJobDescription);
 router.post('/match-jd', requirePermission(PERMISSIONS.AI_JD_MATCH), enforceAIQuota, matchResumeToJD);
 router.post(
   '/match-jd-pdf',
@@ -58,7 +58,7 @@ router.post(
 );
 
 // AxonApply form helper endpoints
-router.post('/answer-question', answerQuestion);
-router.post('/classify-field', classifyField);
+router.post('/answer-question', enforceAIQuota, answerQuestion);
+router.post('/classify-field', enforceAIQuota, classifyField);
 
 export default router;

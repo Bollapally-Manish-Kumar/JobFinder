@@ -8,43 +8,42 @@ import prisma from '../utils/prisma.js';
 import { asyncHandler } from '../middlewares/errorHandler.js';
 import { generateCompletion, GROQ_LATEX_MODEL, GROQ_MODEL } from '../utils/groqClient.js';
 import { extractLatexDocument } from '../utils/latex.js';
-
-// Plan hierarchy and AI match limits (Unlocked for all logged-in users)
-const PLAN_CONFIG = {
-  BASIC: { level: 0, aiMatchLimit: Infinity, name: 'Free Plan' },
-  BASIC_PLUS: { level: 1, aiMatchLimit: Infinity, name: 'Basic Plus' },
-  AI: { level: 2, aiMatchLimit: Infinity, name: 'AI Pro' },
-  PRO_PLUS: { level: 3, aiMatchLimit: Infinity, name: 'Pro Plus' },
-  ULTIMATE: { level: 4, aiMatchLimit: Infinity, name: 'Ultimate' }
-};
+import { getUserForAIQuota, getUserRBACProfile } from '../middleware/rbac.js';
 
 /**
  * Check if user can use AI Match (has remaining uses)
  */
 const getAIUsageStatus = (user) => {
-  const planConfig = PLAN_CONFIG[user.plan] || PLAN_CONFIG.BASIC;
-  const used = user.aiMatchCount || 0;
-  const limit = planConfig.aiMatchLimit;
-  const remaining = Math.max(0, limit - used);
+  const { quotas, label } = getUserRBACProfile(user);
+  const used = quotas.aiMatchesUsed;
+  const limit = quotas.aiMatchesLimit;
+  const isUnlimited = limit === 'Unlimited';
   
   return {
-    canUse: remaining > 0 || limit === Infinity,
+    canUse: isUnlimited || quotas.aiMatchesRemaining > 0,
     used,
     limit,
-    remaining: limit === Infinity ? 'Unlimited' : remaining,
-    isUnlimited: limit === Infinity,
-    planName: planConfig.name
+    remaining: quotas.aiMatchesRemaining,
+    isUnlimited,
+    planName: label
   };
 };
 
 /**
- * Increment AI match usage count
+ * Reserve one AI match without allowing concurrent requests to exceed the plan quota.
  */
-const incrementAIUsage = async (userId) => {
-  await prisma.user.update({
-    where: { id: userId },
+const reserveAIUsage = async (userId, usageStatus) => {
+  if (usageStatus.isUnlimited) return true;
+
+  const reservation = await prisma.user.updateMany({
+    where: {
+      id: userId,
+      aiMatchCount: { lt: usageStatus.limit }
+    },
     data: { aiMatchCount: { increment: 1 } }
   });
+
+  return reservation.count > 0;
 };
 
 /**
@@ -72,6 +71,7 @@ export const getJobDetails = asyncHandler(async (req, res) => {
     where: { id: userId },
     select: {
       id: true,
+      role: true,
       plan: true,
       paymentVerified: true,
       resumeText: true,
@@ -79,6 +79,11 @@ export const getJobDetails = asyncHandler(async (req, res) => {
       aiMatchCount: true
     }
   });
+
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  Object.assign(user, await getUserForAIQuota(userId));
 
   // Check if user saved this job
   const savedJob = await prisma.savedJob.findUnique({
@@ -146,25 +151,54 @@ export const getJobDetails = asyncHandler(async (req, res) => {
     return res.json(response);
   }
 
-  // Perform AI Match Analysis and increment usage
+  const reserved = await reserveAIUsage(userId, usageStatus);
+  if (!reserved) {
+    const latestUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, plan: true, aiMatchCount: true }
+    });
+    if (!latestUser) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+
+    const latestUsage = getAIUsageStatus(latestUser);
+    response.aiUsage = latestUsage;
+    response.match = {
+      accessDenied: true,
+      message: `You've used all ${latestUsage.limit} AI matches for your ${latestUsage.planName} plan. Upgrade to get more!`,
+      usedAll: true,
+      upgradeRequired: true
+    };
+    return res.json(response);
+  }
+
   try {
     console.log(`[JobMatch] Analyzing match for job ${jobId} and user ${userId}`);
     console.log(`[JobMatch] User plan: ${user.plan}, Used: ${usageStatus.used}/${usageStatus.limit}`);
     
     const matchResult = await analyzeJobMatch(user.resumeText, job);
-    
-    // Increment usage count (only after successful analysis)
-    await incrementAIUsage(userId);
-    
+
     // Update usage in response
     response.aiUsage.used = usageStatus.used + 1;
-    response.aiUsage.remaining = usageStatus.isUnlimited ? 'Unlimited' : usageStatus.remaining - 1;
+    response.aiUsage.remaining = usageStatus.isUnlimited
+      ? 'Unlimited'
+      : usageStatus.remaining - 1;
     
     response.match = matchResult;
     
     console.log(`[JobMatch] ✅ Match score: ${matchResult.score}%`);
   } catch (error) {
     console.error('[JobMatch] AI analysis failed:', error);
+    if (!usageStatus.isUnlimited) {
+      try {
+        await prisma.user.update({
+          where: { id: userId },
+          data: { aiMatchCount: { decrement: 1 } }
+        });
+      } catch (releaseError) {
+        console.error('[JobMatch] Failed to release AI quota reservation:', releaseError);
+      }
+    }
     response.match = {
       error: true,
       message: error.message || 'Could not analyze match. Please check your Groq API configuration.'
@@ -272,11 +306,16 @@ export const getQuickMatch = asyncHandler(async (req, res) => {
     where: { id: userId },
     select: {
       plan: true,
+      role: true,
       paymentVerified: true,
       resumeText: true,
       aiMatchCount: true
     }
   });
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  Object.assign(user, await getUserForAIQuota(userId));
 
   // Get usage status
   const usageStatus = getAIUsageStatus(user);

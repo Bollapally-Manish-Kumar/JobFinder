@@ -17,6 +17,7 @@ import {
 import { getJobDetails, getQuickMatch, generateLatexResume } from '../controllers/jobMatchController.js';
 import { getMapLocationCoordinates } from '../controllers/jobMapController.js';
 import { authenticate, optionalAuth } from '../middlewares/auth.js';
+import { requireUltimate } from '../middleware/planCheck.js';
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ router.get('/search', optionalAuth, searchJobs);
 // Job details with match analysis (authenticated)
 router.get('/:id/details', authenticate, getJobDetails);
 router.get('/:id/quick-match', authenticate, getQuickMatch);
-router.post('/:id/generate-latex', authenticate, generateLatexResume); // ULTIMATE only
+router.post('/:id/generate-latex', authenticate, requireUltimate, generateLatexResume);
 
 // Basic job info (public with optional auth)
 router.get('/:id', optionalAuth, getJobById);

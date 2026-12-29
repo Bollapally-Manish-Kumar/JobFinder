@@ -7,6 +7,7 @@ import express from 'express';
 import { body } from 'express-validator';
 import { generateResume } from '../controllers/resumeController.js';
 import { authenticate } from '../middlewares/auth.js';
+import { enforceAIQuota } from '../middleware/rbac.js';
 
 const router = express.Router();
 
@@ -20,6 +21,6 @@ const resumeValidation = [
 ];
 
 // Generate resume - unlocked for all logged-in users
-router.post('/generate', authenticate, resumeValidation, generateResume);
+router.post('/generate', authenticate, enforceAIQuota, resumeValidation, generateResume);
 
 export default router;

@@ -7,6 +7,7 @@ import express from 'express';
 import { analyzeResumeMatch, checkAccess } from '../controllers/aiMatchController.js';
 import { uploadAndAnalyzePDF, getUploadInfo } from '../controllers/pdfResumeController.js';
 import { authenticate } from '../middlewares/auth.js';
+import { enforceAIQuota } from '../middleware/rbac.js';
 import { uploadPDF, handleUploadError } from '../middlewares/upload.js';
 
 const router = express.Router();
@@ -21,11 +22,12 @@ router.get('/check-access', checkAccess);
 router.get('/upload-info', getUploadInfo);
 
 // Analyze resume text and match with database jobs
-router.post('/analyze', analyzeResumeMatch);
+router.post('/analyze', enforceAIQuota, analyzeResumeMatch);
 
 // Upload PDF resume and match with database jobs
 router.post(
   '/upload-pdf',
+  enforceAIQuota,
   uploadPDF.single('resume'),
   handleUploadError,
   uploadAndAnalyzePDF

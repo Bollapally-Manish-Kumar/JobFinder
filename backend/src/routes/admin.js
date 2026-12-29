@@ -213,7 +213,10 @@ router.put('/users/:userId/role', async (req, res) => {
       data.plan = plan;
       data.paymentVerified = plan !== 'BASIC';
     }
-    if (resetQuota) data.aiMatchCount = 0;
+    if (resetQuota) {
+      data.aiMatchCount = 0;
+      data.aiMatchResetAt = new Date();
+    }
 
     const updatedUser = await prisma.user.update({
       where: { id: userId },

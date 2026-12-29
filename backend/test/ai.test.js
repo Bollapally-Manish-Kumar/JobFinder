@@ -17,6 +17,9 @@ import { dirname, join } from 'node:path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 dotenv.config({ path: join(__dirname, '..', '.env') });
+const groqIntegrationSkip = process.env.GROQ_API_KEY?.trim()
+  ? false
+  : 'GROQ_API_KEY is not configured';
 
 import {
   AIServiceError,
@@ -77,7 +80,7 @@ test('processJobDescription rejects short/empty JD with 400 AIServiceError', asy
   );
 });
 
-test('analyzeResumePrototype performs live Groq AI resume analysis', async () => {
+test('analyzeResumePrototype performs live Groq AI resume analysis', { skip: groqIntegrationSkip }, async () => {
   const result = await analyzeResumePrototype(SAMPLE_RESUME);
   assert.equal(typeof result.atsScore, 'number');
   assert.ok(result.atsScore >= 0 && result.atsScore <= 100, 'atsScore must be between 0 and 100');
@@ -87,14 +90,14 @@ test('analyzeResumePrototype performs live Groq AI resume analysis', async () =>
   assert.ok(Array.isArray(result.recommendations) && result.recommendations.length > 0, 'recommendations should not be empty');
 });
 
-test('processJobDescription extracts structured requirements via live Groq AI', async () => {
+test('processJobDescription extracts structured requirements via live Groq AI', { skip: groqIntegrationSkip }, async () => {
   const jdResult = await processJobDescription(SAMPLE_JD);
   assert.equal(typeof jdResult.roleTitle, 'string');
   assert.ok(Array.isArray(jdResult.requiredSkills) && jdResult.requiredSkills.length > 0, 'requiredSkills should be extracted');
   assert.ok(Array.isArray(jdResult.responsibilities), 'responsibilities must be an array');
 });
 
-test('matchResumeWithJD computes live Groq JD-to-Resume match score and skill gaps', async () => {
+test('matchResumeWithJD computes live Groq JD-to-Resume match score and skill gaps', { skip: groqIntegrationSkip }, async () => {
   const match = await matchResumeWithJD(SAMPLE_RESUME, SAMPLE_JD, {
     jobTitle: 'Full-Stack AI Engineer',
     company: 'GoAxonAI'

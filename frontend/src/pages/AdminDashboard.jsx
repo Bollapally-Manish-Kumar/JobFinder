@@ -810,10 +810,10 @@ function AdminDashboard() {
                     onChange={(e) => handleUpdateUserRbac(u.id, u.role, e.target.value, false)}
                     className="ws-input py-1.5 px-2.5 text-xs w-auto"
                   >
-                    <option value="BASIC">BASIC (5 AI)</option>
-                    <option value="BASIC_PLUS">BASIC_PLUS (15 AI)</option>
-                    <option value="AI">AI (50 AI)</option>
-                    <option value="PRO_PLUS">PRO_PLUS (150 AI)</option>
+                    <option value="BASIC">BASIC (1 AI operation / 30 days)</option>
+                    <option value="BASIC_PLUS">BASIC_PLUS (3 AI operations / 30 days)</option>
+                    <option value="AI">AI (5 AI operations / 30 days)</option>
+                    <option value="PRO_PLUS">PRO_PLUS (6 AI operations / 30 days)</option>
                     <option value="ULTIMATE">ULTIMATE (∞)</option>
                   </select>
 

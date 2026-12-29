@@ -8,7 +8,7 @@ import { body } from 'express-validator';
 import passport from 'passport';
 import { register, login, adminLogin, getAdminLoginConfig, getProfile, updateProfile } from '../controllers/authController.js';
 import { authenticate } from '../middlewares/auth.js';
-import { getUserRBACProfile, RBAC_POLICY } from '../middleware/rbac.js';
+import { getUserForAIQuota, getUserRBACProfile, RBAC_POLICY } from '../middleware/rbac.js';
 import prisma from '../utils/prisma.js';
 
 const router = express.Router();
@@ -73,7 +73,8 @@ router.get('/rbac', authenticate, async (req, res) => {
         aiMatchCount: true
       }
     });
-    const rbac = getUserRBACProfile(freshUser);
+    const quotaUser = await getUserForAIQuota(req.user.id, { startWindow: false });
+    const rbac = getUserRBACProfile({ ...freshUser, ...quotaUser });
     res.json({
       success: true,
       user: freshUser,

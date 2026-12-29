@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import paymentService from '../services/paymentService';
+import { BACKEND_BASE_URL } from '../services/api';
 import useAuthStore from '../hooks/useAuthStore';
 import SEO from '../components/SEO';
 
@@ -24,10 +25,10 @@ const PLANS = {
     id: 'BASIC_PLUS',
     name: 'Basic Plus',
     price: 10,
-    quotaSummary: '3 AI diagnostics / month',
+    quotaSummary: '3 AI operations / 30 days',
     description: 'Essential full-catalog access and resume generation for focused searches.',
     features: [
-      '3 AI role match evaluations',
+      '3 AI operations across matching, resume, and AxonApply',
       'Full unlocked job feed access',
       'AxonResume builder access',
       'Shortlist & pipeline tracking',
@@ -39,10 +40,10 @@ const PLANS = {
     name: 'AI Pro',
     price: 20,
     recommended: true,
-    quotaSummary: '5 AI diagnostics / month',
+    quotaSummary: '5 AI operations / 30 days',
     description: 'Deeper skill-gap diagnostics and tailored recommendations across roles.',
     features: [
-      '5 AI role match evaluations',
+      '5 AI operations across matching, resume, and AxonApply',
       'Everything in Basic Plus',
       'Detailed match score breakdown',
       'Skill gap & keyword coverage insights',
@@ -54,10 +55,10 @@ const PLANS = {
     name: 'Pro Plus',
     price: 30,
     tag: 'Extended',
-    quotaSummary: '6 AI diagnostics / month',
+    quotaSummary: '6 AI operations / 30 days',
     description: 'Higher evaluation ceiling with priority support and early feature access.',
     features: [
-      '6 AI role match evaluations',
+      '6 AI operations across matching, resume, and AxonApply',
       'Everything in AI Pro',
       'Priority verification & support',
       'Extended pipeline analytics',
@@ -206,8 +207,11 @@ function Payment() {
 
   const GITHUB_QR_URL =
     'https://raw.githubusercontent.com/Bollapally-Manish-Kumar/JobFinder/main/backend/uploads/qr/payment-qr.jpg';
-  const fullQrUrl =
-    qrData?.qrUrl && qrData.qrUrl.startsWith('http') ? qrData.qrUrl : GITHUB_QR_URL;
+  const fullQrUrl = qrData?.qrUrl
+    ? /^https?:\/\//i.test(qrData.qrUrl)
+      ? qrData.qrUrl
+      : `${BACKEND_BASE_URL}${qrData.qrUrl.startsWith('/') ? '' : '/'}${qrData.qrUrl}`
+    : GITHUB_QR_URL;
 
   const paymentModalContent = showPaymentModal && planDetails && (
     <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">

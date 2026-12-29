@@ -5,6 +5,7 @@
 
 import express from 'express';
 import { authenticate } from '../middlewares/auth.js';
+import { enforceAIQuota } from '../middleware/rbac.js';
 import {
   completeAxonApplyWorkflow,
   fillAxonApplyForm,
@@ -23,9 +24,9 @@ router.use(authenticate);
 router.get('/summary', getAxonApplySummary);
 
 // Interactive AI-Assisted Workflow endpoints
-router.post('/prepare-kit', prepareAxonApplyKit);
-router.post('/preflight', runAxonApplyPreflight);
-router.post('/fill-form', fillAxonApplyForm);
+router.post('/prepare-kit', enforceAIQuota, prepareAxonApplyKit);
+router.post('/preflight', enforceAIQuota, runAxonApplyPreflight);
+router.post('/fill-form', enforceAIQuota, fillAxonApplyForm);
 router.post('/complete', completeAxonApplyWorkflow);
 
 // Extension event tracking (idempotent by userId + jobUrl)

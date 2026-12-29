@@ -6,6 +6,24 @@
 import prisma from '../utils/prisma.js';
 import { asyncHandler } from '../middlewares/errorHandler.js';
 
+export const parsePagination = (query = {}) => {
+  const parsePositiveInteger = (value, fallback) => {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+  };
+
+  const limit = Math.min(parsePositiveInteger(query.limit, 20), 100);
+  const requestedPage = parsePositiveInteger(query.page, 1);
+  const maxPage = Math.floor(Number.MAX_SAFE_INTEGER / limit) + 1;
+  const page = Math.min(requestedPage, maxPage);
+
+  return {
+    page,
+    limit,
+    skip: (page - 1) * limit
+  };
+};
+
 /**
  * Blur job data for unpaid users
  * Only first job is fully visible, rest are blurred
@@ -43,9 +61,7 @@ const blurJobData = (job, index, hasPaidAccess) => {
  * GET /api/jobs
  */
 export const getJobs = asyncHandler(async (req, res) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 20;
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(req.query);
 
   // Filter parameters
   const { source, location, company, type, category, search, isIndiaEligible, isRemote } = req.query;
@@ -121,9 +137,7 @@ export const getJobs = asyncHandler(async (req, res) => {
  */
 export const searchJobs = asyncHandler(async (req, res) => {
   const { q, location, experience, source } = req.query;
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 20;
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parsePagination(req.query);
 
   // Build search filter
   const where = {

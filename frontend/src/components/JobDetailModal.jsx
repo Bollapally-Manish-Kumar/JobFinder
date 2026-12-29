@@ -74,6 +74,8 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
   const [copiedLatex, setCopiedLatex] = useState(false);
 
   const { user } = useAuthStore();
+  const canGenerateTailoredResume =
+    user?.role === 'ADMIN' || (user?.plan === 'ULTIMATE' && user?.paymentVerified);
 
   useEffect(() => {
     if (jobId) {
@@ -457,7 +459,7 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
                       Compile an ATS-ready PDF and LaTeX source calibrated specifically for this posting.
                     </p>
 
-                    {!latexCode ? (
+                    {!latexCode && canGenerateTailoredResume ? (
                       <button
                         onClick={handleGenerateLatex}
                         disabled={generatingLatex}
@@ -475,6 +477,13 @@ function JobDetailModal({ jobId, onClose, onSaveToggle, isSaved: initialSaved })
                           </>
                         )}
                       </button>
+                    ) : !latexCode ? (
+                      <Link
+                        to="/payment"
+                        className="ws-btn-secondary w-full text-xs py-2.5 justify-center"
+                      >
+                        Upgrade to Ultimate to generate
+                      </Link>
                     ) : (
                       <div className="space-y-2.5">
                         <div className="flex items-center gap-1.5">

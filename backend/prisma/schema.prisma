@@ -12,11 +12,11 @@ datasource db {
 
 // Plan enum for subscription tiers
 enum Plan {
-  BASIC       // Free - 1 AI match trial
-  BASIC_PLUS  // ₹10 - All jobs + 3 AI matches
-  AI          // ₹20 - Everything + 5 AI matches
-  PRO_PLUS    // ₹30 - Everything + 6 AI matches
-  ULTIMATE    // ₹50 - Unlimited AI matches + LaTeX resume generation
+  BASIC       // Free - 1 AI operation per 30 days
+  BASIC_PLUS  // ₹10 - All jobs + 3 AI operations per 30 days
+  AI          // ₹20 - Everything + 5 AI operations per 30 days
+  PRO_PLUS    // ₹30 - Everything + 6 AI operations per 30 days
+  ULTIMATE    // ₹50 - Unlimited AI operations + LaTeX resume generation
 }
 
 // User model for authentication and subscription
@@ -80,7 +80,7 @@ model User {
   resumeText      String?   // Extracted text from uploaded resume PDF
   resumeUploadedAt DateTime? // When resume was last uploaded
   aiMatchCount    Int       @default(0) // Number of AI matches used
-  aiMatchResetAt  DateTime? // When AI match count was last reset (on plan upgrade)
+  aiMatchResetAt  DateTime? // Start of the current 30-day AI quota window
   
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
