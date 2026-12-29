@@ -227,7 +227,7 @@ export function detectRemote(location = '', description = '', rawJob = {}) {
 /**
  * Normalize job data to consistent schema
  * @param {object} rawJob - Raw job data from API
- * @param {string} source - Source name (Adzuna, Arbeitnow, etc.)
+ * @param {string} source - Source name (Greenhouse, Arbeitnow, etc.)
  * @returns {object} Normalized job object
  */
 export function normalizeJob(rawJob, source) {

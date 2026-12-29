@@ -19,7 +19,6 @@ All job data is obtained from **official, documented APIs**:
 
 | Source | API Documentation | Terms |
 |--------|-------------------|-------|
-| **Adzuna** | [developer.adzuna.com](https://developer.adzuna.com/) | Official job aggregator API |
 | **Arbeitnow** | [arbeitnow.com/api/job-board-api](https://www.arbeitnow.com/api/job-board-api) | Free public API |
 | **Remotive** | [remotive.com/api-documentation](https://remotive.com/api-documentation) | Free public API |
 | **The Muse** | [themuse.com/developers](https://www.themuse.com/developers/api/v2) | Free public API |

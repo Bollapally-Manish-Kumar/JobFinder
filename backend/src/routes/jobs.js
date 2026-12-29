@@ -15,6 +15,7 @@ import {
   getSyncStatus
 } from '../controllers/jobController.js';
 import { getJobDetails, getQuickMatch, generateLatexResume } from '../controllers/jobMatchController.js';
+import { getMapLocationCoordinates } from '../controllers/jobMapController.js';
 import { authenticate, optionalAuth } from '../middlewares/auth.js';
 
 const router = express.Router();
@@ -22,6 +23,7 @@ const router = express.Router();
 // Public routes (with optional auth for personalization)
 router.get('/filters', getFilters); // Get filter options (must be before /:id)
 router.get('/sync-status', getSyncStatus); // Get sync status (must be before /:id)
+router.get('/map/geocode', optionalAuth, getMapLocationCoordinates);
 router.get('/', optionalAuth, getJobs);
 router.get('/search', optionalAuth, searchJobs);
 

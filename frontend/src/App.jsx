@@ -17,7 +17,6 @@ import ResumeBuilder from './pages/ResumeBuilder';
 import SavedJobs from './pages/SavedJobs';
 import MyApplications from './pages/MyApplications';
 import AIJobMatch from './pages/AIJobMatch';
-import UsageCenter from './pages/UsageCenter';
 import AxonApply from './pages/AxonApply';
 import AxonApplyComingSoon from './pages/AxonApplyComingSoon';
 import AxonApplyInstall from './pages/AxonApplyInstall';
@@ -176,16 +175,6 @@ function App() {
           }
         />
         <Route
-          path="/usage-center"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <UsageCenter />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
           path="/ai-match"
           element={
             <ProtectedRoute>
@@ -200,7 +189,7 @@ function App() {
           element={
             <ProtectedRoute>
               <Layout>
-                <AxonApplyComingSoon />
+                <AxonApply />
               </Layout>
             </ProtectedRoute>
           }

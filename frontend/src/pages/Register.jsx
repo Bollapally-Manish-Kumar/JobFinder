@@ -81,8 +81,8 @@ function Register() {
     const result = await register(email, password, name);
     
     if (result.success) {
-      toast.success('Account created successfully!');
-      navigate('/dashboard');
+      toast.success('Account created! Upload your resume to personalize AxonApply™.');
+      navigate('/dashboard?welcome=1');
     } else {
       setAuthErrorBanner(result.error);
       toast.error(result.error);

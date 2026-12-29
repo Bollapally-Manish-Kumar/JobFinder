@@ -31,7 +31,7 @@ export function initializeCronJobs() {
 
   console.log('✅ Cron job scheduled: Free ATS & public job sync every 4 hours');
 
-  // Tier 2: Quota-managed aggregator APIs (Adzuna, JSearch, Jooble) once daily at 06:00 IST
+  // Tier 2: Quota-managed aggregator APIs (Jooble) once daily at 06:00 IST
   cron.schedule('0 6 * * *', async () => {
     const timestamp = new Date().toISOString();
     console.log(`\n🔄 [${timestamp}] Starting daily quota-managed aggregator sync...`);

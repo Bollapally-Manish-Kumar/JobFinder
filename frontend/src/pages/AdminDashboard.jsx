@@ -1,22 +1,14 @@
 /**
- * Admin Dashboard Page
- * Admin-only page for:
- * - QR code upload for payments
- * - Job upload with AI auto-fill
- * - Payment request management
- * - Scraping status monitoring
+ * AdminDashboard Page — Administrative Operations Console
  */
 
 import { safeUrl } from '../utils/safeUrl.js';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Upload, 
-  Briefcase, 
-  QrCode, 
-  CheckCircle, 
-  XCircle, 
-  Clock,
+import {
+  Upload,
+  Check,
+  X,
   RefreshCw,
   Plus,
   Trash2,
@@ -24,64 +16,50 @@ import {
   Loader2,
   AlertCircle,
   Image,
-  Database,
   Play,
-  Shield,
-  Users
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import paymentService from '../services/paymentService';
 import useAuthStore from '../hooks/useAuthStore';
 
-
-
 function AdminDashboard() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
-  
-  // State
+
   const [activeTab, setActiveTab] = useState('jobs');
   const [loading, setLoading] = useState(false);
   const [unauthorized, setUnauthorized] = useState(false);
-  
-  // Job Upload State
+
   const [jobTitle, setJobTitle] = useState('');
   const [jobUrl, setJobUrl] = useState('');
   const [creatingJob, setCreatingJob] = useState(false);
   const [adminJobs, setAdminJobs] = useState([]);
-  
-  // QR Upload State
+
   const [qrFile, setQrFile] = useState(null);
   const [qrPreview, setQrPreview] = useState(null);
   const [currentQrUrl, setCurrentQrUrl] = useState(null);
   const [uploadingQr, setUploadingQr] = useState(false);
-  
-  // Payment Requests State
+
   const [pendingRequests, setPendingRequests] = useState([]);
   const [processing, setProcessing] = useState(null);
 
-  // Scraping Status State
   const [scrapingStatus, setScrapingStatus] = useState(null);
   const [triggeringScrape, setTriggeringScrape] = useState(false);
 
-  // RBAC Users State
   const [rbacUsers, setRbacUsers] = useState([]);
   const [updatingUserId, setUpdatingUserId] = useState(null);
 
-  // Check if user is admin (by role or email)
   const isAdmin = user?.role === 'ADMIN';
 
-  // Check admin access
   useEffect(() => {
     if (user && !isAdmin) {
       setUnauthorized(true);
-      toast.error('Access denied. Admin only.');
+      toast.error('Access denied. Administrator role required.');
       setTimeout(() => navigate('/dashboard'), 2000);
     }
   }, [user, navigate, isAdmin]);
 
-  // Fetch initial data
   useEffect(() => {
     if (isAdmin) {
       fetchData();
@@ -104,7 +82,7 @@ function AdminDashboard() {
         fetchQrData(),
         fetchPendingRequests(),
         fetchScrapingStatus(),
-        fetchRbacUsers()
+        fetchRbacUsers(),
       ]);
     } finally {
       setLoading(false);
@@ -135,14 +113,14 @@ function AdminDashboard() {
       const response = await api.put(`/admin/users/${targetUserId}/role`, {
         role: newRole,
         plan: newPlan,
-        resetQuota
+        resetQuota,
       });
       if (response.data?.success) {
         toast.success(response.data.message);
         await fetchRbacUsers();
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update user RBAC role');
+      toast.error(error.response?.data?.message || 'Failed to update user role');
     } finally {
       setUpdatingUserId(null);
     }
@@ -152,14 +130,14 @@ function AdminDashboard() {
     setTriggeringScrape(true);
     try {
       await api.post('/admin/scraping/trigger');
-      toast.success('Scraping started. Live status will update below.');
+      toast.success('Ingestion worker triggered');
       await fetchScrapingStatus();
     } catch (error) {
       if (error.response?.status === 409) {
-        toast('Scraping is already running.');
+        toast('Scraper worker is already running');
         await fetchScrapingStatus();
       } else {
-        toast.error(error.response?.data?.message || 'Failed to trigger scraping');
+        toast.error(error.response?.data?.message || 'Failed to trigger scraper');
       }
     } finally {
       setTriggeringScrape(false);
@@ -175,8 +153,8 @@ function AdminDashboard() {
     }
   };
 
-  // GitHub raw URL for reliable QR image access
-  const GITHUB_QR_URL = 'https://raw.githubusercontent.com/Bollapally-Manish-Kumar/JobFinder/main/backend/uploads/qr/payment-qr.jpg';
+  const GITHUB_QR_URL =
+    'https://raw.githubusercontent.com/Bollapally-Manish-Kumar/JobFinder/main/backend/uploads/qr/payment-qr.jpg';
 
   const fetchQrData = async () => {
     try {
@@ -186,8 +164,7 @@ function AdminDashboard() {
       } else {
         setCurrentQrUrl(GITHUB_QR_URL);
       }
-    } catch (error) {
-      console.error('Failed to fetch QR data:', error);
+    } catch {
       setCurrentQrUrl(GITHUB_QR_URL);
     }
   };
@@ -201,63 +178,59 @@ function AdminDashboard() {
     }
   };
 
-  // Job Creation with AI
   const handleCreateJob = async (e) => {
     e.preventDefault();
-    
     if (!jobTitle.trim() || !jobUrl.trim()) {
-      toast.error('Job title and URL are required');
+      toast.error('Role title and URL are required');
       return;
     }
 
     try {
       new URL(jobUrl);
     } catch {
-      toast.error('Please enter a valid URL');
+      toast.error('Enter a valid URL');
       return;
     }
 
     setCreatingJob(true);
-    
     try {
       const response = await api.post('/admin/jobs', {
         title: jobTitle.trim(),
-        url: jobUrl.trim()
+        url: jobUrl.trim(),
       });
 
       if (response.data.success) {
-        toast.success('Job created with AI auto-fill!');
+        toast.success('Job published with AI metadata extraction');
         setJobTitle('');
         setJobUrl('');
         fetchAdminJobs();
       }
     } catch (error) {
-      const errorMsg = error.response?.data?.message || error.response?.data?.error || 'Failed to create job';
-      toast.error(errorMsg);
+      toast.error(
+        error.response?.data?.message || error.response?.data?.error || 'Failed to publish job'
+      );
     } finally {
       setCreatingJob(false);
     }
   };
 
   const handleDeleteJob = async (jobId) => {
-    if (!confirm('Delete this job?')) return;
-    
+    if (!confirm('Remove this job posting?')) return;
     try {
       await api.delete(`/admin/jobs/${jobId}`);
-      toast.success('Job deleted');
+      toast.success('Job removed');
       fetchAdminJobs();
-    } catch (error) {
-      toast.error('Failed to delete job');
+    } catch {
+      toast.error('Failed to remove job');
     }
   };
 
-  // QR Code Upload
   const handleQrFileSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+      toast.error('Select an image file');
       return;
     }
 
@@ -267,24 +240,21 @@ function AdminDashboard() {
     }
 
     setQrFile(file);
-    
-    // Create preview
     const reader = new FileReader();
-    reader.onload = (e) => setQrPreview(e.target?.result);
+    reader.onload = (ev) => setQrPreview(ev.target?.result);
     reader.readAsDataURL(file);
   };
 
   const handleUploadQr = async () => {
     if (!qrFile) {
-      toast.error('Please select a QR code image');
+      toast.error('Select a QR code image');
       return;
     }
 
     setUploadingQr(true);
-
     try {
-      const result = await paymentService.uploadQRCode(qrFile);
-      toast.success('QR code uploaded successfully!');
+      await paymentService.uploadQRCode(qrFile);
+      toast.success('Payment QR updated');
       setQrFile(null);
       setQrPreview(null);
       fetchQrData();
@@ -295,12 +265,11 @@ function AdminDashboard() {
     }
   };
 
-  // Payment Request Actions
   const handleApproveRequest = async (requestId) => {
     setProcessing(requestId);
     try {
       await paymentService.approveRequest(requestId);
-      toast.success('Payment approved! User plan upgraded.');
+      toast.success('UTR approved and user entitlement upgraded');
       fetchPendingRequests();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to approve');
@@ -311,11 +280,10 @@ function AdminDashboard() {
 
   const handleRejectRequest = async (requestId) => {
     const reason = prompt('Rejection reason (optional):');
-    
     setProcessing(requestId);
     try {
       await paymentService.rejectRequest(requestId, reason || 'Payment could not be verified');
-      toast.success('Payment rejected');
+      toast.success('UTR request rejected');
       fetchPendingRequests();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to reject');
@@ -324,14 +292,13 @@ function AdminDashboard() {
     }
   };
 
-  // Unauthorized view
   if (unauthorized) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-white mb-2">Access Denied</h1>
-          <p className="text-dark-400">Redirecting to dashboard...</p>
+        <div className="text-center space-y-2">
+          <AlertCircle className="w-8 h-8 text-red-400 mx-auto" />
+          <h1 className="text-lg font-semibold text-[#F4F6FF]">Access Restricted</h1>
+          <p className="text-xs text-[#8A8F98]">Redirecting to workspace...</p>
         </div>
       </div>
     );
@@ -340,311 +307,167 @@ function AdminDashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-500" />
+        <Loader2 className="w-6 h-6 animate-spin text-[#6870FF]" />
       </div>
     );
   }
 
-  return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-white mb-6">Admin Dashboard</h1>
+  const tabs = [
+    { id: 'jobs', label: `Catalog Curation (${adminJobs.length})` },
+    { id: 'scraping', label: 'Ingestion Workers' },
+    {
+      id: 'payments',
+      label: 'UTR Verification',
+      count: pendingRequests.length,
+    },
+    { id: 'qr', label: 'UPI QR Asset' },
+    { id: 'rbac', label: `Users & RBAC (${rbacUsers.length})` },
+  ];
 
-      {/* Tabs */}
-      <div className="flex gap-2 mb-6 flex-wrap">
-        <button
-          onClick={() => setActiveTab('jobs')}
-          className={`px-4 py-2 rounded-lg font-medium flex items-center gap-2 ${
-            activeTab === 'jobs' ? 'bg-primary-500 text-white' : 'bg-dark-700 text-dark-400'
-          }`}
-        >
-          <Briefcase className="w-4 h-4" />
-          Job Upload
-        </button>
-        <button
-          onClick={() => setActiveTab('scraping')}
-          className={`px-4 py-2 rounded-lg font-medium flex items-center gap-2 ${
-            activeTab === 'scraping' ? 'bg-primary-500 text-white' : 'bg-dark-700 text-dark-400'
-          }`}
-        >
-          <Database className="w-4 h-4" />
-          Scraping Status
-        </button>
-        <button
-          onClick={() => setActiveTab('qr')}
-          className={`px-4 py-2 rounded-lg font-medium flex items-center gap-2 ${
-            activeTab === 'qr' ? 'bg-primary-500 text-white' : 'bg-dark-700 text-dark-400'
-          }`}
-        >
-          <QrCode className="w-4 h-4" />
-          QR Code
-        </button>
-        <button
-          onClick={() => setActiveTab('payments')}
-          className={`px-4 py-2 rounded-lg font-medium flex items-center gap-2 ${
-            activeTab === 'payments' ? 'bg-primary-500 text-white' : 'bg-dark-700 text-dark-400'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          Payments
-          {pendingRequests.length > 0 && (
-            <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
-              {pendingRequests.length}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => setActiveTab('rbac')}
-          className={`px-4 py-2 rounded-lg font-medium flex items-center gap-2 ${
-            activeTab === 'rbac' ? 'bg-primary-500 text-white' : 'bg-dark-700 text-dark-400'
-          }`}
-        >
-          <Shield className="w-4 h-4" />
-          RBAC & Users ({rbacUsers.length})
-        </button>
+  return (
+    <div className="space-y-6 pb-10">
+      {/* Header & Underline Tabs */}
+      <div className="border-b border-white/[0.07]">
+        <div className="flex items-center justify-between gap-4 pb-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F6FF]">
+              Operations Console
+            </h1>
+            <p className="text-xs sm:text-sm text-[#8A8F98] mt-0.5">
+              Catalog curation, scraper orchestration, UTR verification, and user role governance.
+            </p>
+          </div>
+          <button onClick={fetchData} className="ws-btn-secondary py-1.5 px-3 text-xs">
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Sync all</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-6 overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`py-2.5 text-xs font-medium border-b-2 whitespace-nowrap transition-colors inline-flex items-center gap-2 ${
+                activeTab === tab.id
+                  ? 'border-[#6870FF] text-[#F4F6FF]'
+                  : 'border-transparent text-[#8A8F98] hover:text-[#E6E8F0]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              {tab.count > 0 && (
+                <span className="px-1.5 py-0.2 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-[10px]">
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Scraping Status Tab */}
-      {activeTab === 'scraping' && (
-        <div className="card p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Database className="w-5 h-5 text-primary-400" />
-              Job Scraping Status
-            </h2>
-            <div className="flex gap-2">
-              <button
-                onClick={fetchScrapingStatus}
-                className="btn-secondary px-3 py-2 flex items-center gap-2"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Refresh
-              </button>
-              <button
-                onClick={handleTriggerScraping}
-                disabled={triggeringScrape || scrapingStatus?.runState?.isRunning}
-                className="btn-primary px-4 py-2 flex items-center gap-2"
-              >
-                {triggeringScrape || scrapingStatus?.runState?.isRunning ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Play className="w-4 h-4" />
-                )}
-                {scrapingStatus?.runState?.isRunning ? 'Running...' : 'Run Now'}
-              </button>
-            </div>
-          </div>
-
-          {scrapingStatus ? (
-            <div className="space-y-4">
-              <div className={`rounded-lg p-4 border ${scrapingStatus.runState?.isRunning
-                ? 'bg-blue-500/10 border-blue-500/30'
-                : scrapingStatus.runState?.status === 'failed'
-                ? 'bg-red-500/10 border-red-500/30'
-                : scrapingStatus.runState?.status === 'succeeded'
-                ? 'bg-green-500/10 border-green-500/30'
-                : 'bg-dark-700/50 border-dark-600'
-                }`}>
-                <div className="flex flex-wrap items-center gap-3 justify-between">
-                  <div>
-                    <p className="text-sm text-dark-400">Current Run Status</p>
-                    <p className={`text-lg font-semibold ${scrapingStatus.runState?.isRunning
-                      ? 'text-blue-400'
-                      : scrapingStatus.runState?.status === 'failed'
-                      ? 'text-red-400'
-                      : scrapingStatus.runState?.status === 'succeeded'
-                      ? 'text-green-400'
-                      : 'text-white'
-                      }`}>
-                      {scrapingStatus.runState?.isRunning ? 'Running' : (scrapingStatus.runState?.status || 'idle')}
-                    </p>
-                  </div>
-                  <div className="text-sm text-dark-400 text-right">
-                    {scrapingStatus.runState?.startedAt && (
-                      <p>Started: <span className="text-white">{new Date(scrapingStatus.runState.startedAt).toLocaleString()}</span></p>
-                    )}
-                    {scrapingStatus.runState?.finishedAt && !scrapingStatus.runState?.isRunning && (
-                      <p>Finished: <span className="text-white">{new Date(scrapingStatus.runState.finishedAt).toLocaleString()}</span></p>
-                    )}
-                    {scrapingStatus.runState?.triggerSource && (
-                      <p>Trigger: <span className="text-white capitalize">{scrapingStatus.runState.triggerSource}</span></p>
-                    )}
-                  </div>
-                </div>
-
-                {scrapingStatus.runState?.lastResult && !scrapingStatus.runState?.isRunning && (
-                  <p className="text-sm text-dark-300 mt-3">
-                    Last run found <span className="text-white font-medium">{scrapingStatus.runState.lastResult.totalFound}</span> jobs and saved <span className="text-white font-medium">{scrapingStatus.runState.lastResult.totalSaved}</span> new jobs.
-                  </p>
-                )}
-
-                {scrapingStatus.runState?.lastError && !scrapingStatus.runState?.isRunning && (
-                  <p className="text-sm text-red-300 mt-3">Last error: {scrapingStatus.runState.lastError}</p>
-                )}
-              </div>
-
-              {/* Overview Stats */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-dark-700 rounded-lg p-4">
-                  <p className="text-dark-400 text-sm">Total Jobs</p>
-                  <p className="text-2xl font-bold text-white">{scrapingStatus.totalJobs?.toLocaleString()}</p>
-                </div>
-                <div className="bg-dark-700 rounded-lg p-4">
-                  <p className="text-dark-400 text-sm">Last 24 Hours</p>
-                  <p className="text-2xl font-bold text-green-400">+{scrapingStatus.jobsAddedLast24h}</p>
-                </div>
-                <div className="bg-dark-700 rounded-lg p-4">
-                  <p className="text-dark-400 text-sm">Last 2 Hours</p>
-                  <p className="text-2xl font-bold text-blue-400">+{scrapingStatus.jobsAddedLast2h}</p>
-                </div>
-                <div className="bg-dark-700 rounded-lg p-4">
-                  <p className="text-dark-400 text-sm">Hours Since Sync</p>
-                  <p className="text-2xl font-bold text-yellow-400">{scrapingStatus.hoursSinceLastSync}h</p>
-                </div>
-              </div>
-
-              {/* Jobs by Source */}
-              <div className="bg-dark-700 rounded-lg p-4">
-                <p className="text-dark-400 text-sm mb-3">Jobs by Source</p>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Object.entries(scrapingStatus.jobsBySource || {}).map(([source, count]) => (
-                    <div key={source} className="bg-dark-600 rounded-lg px-3 py-2">
-                      <p className="text-white font-medium">{source}</p>
-                      <p className="text-dark-400 text-sm">{count} jobs</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Latest Job */}
-              {scrapingStatus.latestJob && (
-                <div className="bg-dark-700 rounded-lg p-4">
-                  <p className="text-dark-400 text-sm mb-2">Most Recent Job</p>
-                  <p className="text-white font-medium">{scrapingStatus.latestJob.title}</p>
-                  <p className="text-dark-400 text-sm">
-                    Source: {scrapingStatus.latestJob.source} • 
-                    Added: {new Date(scrapingStatus.latestJob.addedAt).toLocaleString()}
-                  </p>
-                </div>
-              )}
-
-              {/* Schedule Info */}
-              <div className="bg-dark-700/50 rounded-lg p-4 border border-dark-600">
-                <p className="text-dark-400 text-sm">
-                  <Clock className="w-4 h-4 inline mr-1" />
-                  Next scheduled run: <span className="text-white">{scrapingStatus.nextScheduledRun}</span>
-                </p>
-                <p className="text-dark-400 text-sm mt-1">
-                  Server time: {new Date(scrapingStatus.serverTime).toLocaleString()}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-8 text-dark-400">
-              <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2" />
-              Loading scraping status...
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Job Upload Tab */}
+      {/* ─── TAB 1: CATALOG CURATION ─── */}
       {activeTab === 'jobs' && (
-        <div className="space-y-6">
-          {/* Create Job Form */}
-          <div className="card p-6">
-            <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-              <Plus className="w-5 h-5 text-primary-400" />
-              Add New Job (AI Auto-Fill)
-            </h2>
-            
-            <form onSubmit={handleCreateJob} className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <form onSubmit={handleCreateJob} className="lg:col-span-5 ws-panel p-5 space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold text-[#F4F6FF]">Publish Job (AI Auto-Fill)</h2>
+              <p className="text-xs text-[#8A8F98] mt-0.5">
+                Provide a title and canonical URL; metadata, company, location, and description are extracted automatically.
+              </p>
+            </div>
+
+            <div className="space-y-3">
               <div>
-                <label className="block text-sm text-dark-400 mb-1">Job Title *</label>
+                <label className="block text-xs font-medium text-[#AEB4C2] mb-1.5">
+                  Role title *
+                </label>
                 <input
                   type="text"
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
-                  placeholder="e.g., Software Engineer"
-                  className="input w-full"
+                  placeholder="Senior Backend Engineer"
+                  className="ws-input"
                   required
                 />
               </div>
-              
               <div>
-                <label className="block text-sm text-dark-400 mb-1">Job URL *</label>
+                <label className="block text-xs font-medium text-[#AEB4C2] mb-1.5">
+                  Canonical posting URL *
+                </label>
                 <input
                   type="url"
                   value={jobUrl}
                   onChange={(e) => setJobUrl(e.target.value)}
-                  placeholder="https://company.com/careers/job-123"
-                  className="input w-full"
+                  placeholder="https://careers.company.com/jobs/123"
+                  className="ws-input"
                   required
                 />
               </div>
+            </div>
 
-              <div className="bg-dark-700/50 rounded-lg p-3 text-sm text-dark-400">
-                <p className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary-400" />
-                  AI will automatically fetch and fill: company, location, description, experience level, job type, and category.
-                </p>
-              </div>
+            <button
+              type="submit"
+              disabled={creatingJob}
+              className="ws-btn-contrast w-full py-2.5 text-xs"
+            >
+              {creatingJob ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Extracting &amp; publishing...</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Publish posting</span>
+                </>
+              )}
+            </button>
+          </form>
 
-              <button
-                type="submit"
-                disabled={creatingJob}
-                className="btn-primary w-full flex items-center justify-center gap-2 py-3"
-              >
-                {creatingJob ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Creating with AI...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-5 h-5" />
-                    Create Job
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-
-          {/* Admin Jobs List */}
-          <div className="card p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-white">
-                Admin-Uploaded Jobs ({adminJobs.length})
+          <div className="lg:col-span-7 ws-panel overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[#0D0F14] flex items-center justify-between">
+              <h2 className="text-xs font-semibold text-[#F4F6FF]">
+                Curated Postings ({adminJobs.length})
               </h2>
-              <button onClick={fetchAdminJobs} className="btn-secondary text-sm">
-                <RefreshCw className="w-4 h-4" />
+              <button onClick={fetchAdminJobs} className="ws-btn-ghost text-xs">
+                <RefreshCw className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {adminJobs.length === 0 ? (
-              <p className="text-dark-400 text-center py-8">No jobs uploaded yet</p>
+              <p className="text-xs text-[#8A8F98] text-center py-12">
+                No manually published jobs yet.
+              </p>
             ) : (
-              <div className="space-y-3 max-h-96 overflow-y-auto">
+              <div className="divide-y divide-white/[0.06] max-h-[480px] overflow-y-auto custom-sidebar-scroll">
                 {adminJobs.map((job) => (
-                  <div key={job.id} className="bg-dark-700 rounded-lg p-4 flex items-center justify-between">
-                    <div className="flex-1">
-                      <h3 className="font-medium text-white">{job.title}</h3>
-                      <p className="text-sm text-primary-400">{job.company}</p>
-                      <p className="text-xs text-dark-500">{job.location}</p>
+                  <div
+                    key={job.id}
+                    className="px-5 py-3 flex items-center justify-between gap-4 hover:bg-white/[0.015]"
+                  >
+                    <div className="min-w-0">
+                      <h3 className="text-xs sm:text-sm font-medium text-[#F4F6FF] truncate">
+                        {job.title}
+                      </h3>
+                      <p className="text-xs text-[#8A8F98] truncate">
+                        {job.company} · {job.location}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 flex-shrink-0">
                       <a
                         href={safeUrl(job.url)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2 text-dark-400 hover:text-white"
+                        className="p-1.5 rounded text-[#8A8F98] hover:text-white hover:bg-white/[0.05]"
                       >
-                        <ExternalLink className="w-4 h-4" />
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                       <button
                         onClick={() => handleDeleteJob(job.id)}
-                        className="p-2 text-dark-400 hover:text-red-400"
+                        className="p-1.5 rounded text-[#686D77] hover:text-red-400 hover:bg-red-500/10"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -655,35 +478,223 @@ function AdminDashboard() {
         </div>
       )}
 
-      {/* QR Code Tab */}
-      {activeTab === 'qr' && (
-        <div className="card p-6">
-          <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <QrCode className="w-5 h-5 text-primary-400" />
-            Payment QR Code
-          </h2>
+      {/* ─── TAB 2: INGESTION WORKERS ─── */}
+      {activeTab === 'scraping' && (
+        <div className="space-y-5">
+          <div className="ws-panel overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[#0D0F14] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    scrapingStatus?.runState?.isRunning
+                      ? 'bg-[#6870FF] animate-pulse'
+                      : scrapingStatus?.runState?.status === 'failed'
+                      ? 'bg-red-400'
+                      : 'bg-emerald-400'
+                  }`}
+                />
+                <h2 className="text-sm font-semibold text-[#F4F6FF]">
+                  Worker state:{' '}
+                  <span className="font-mono font-normal text-[#CBD0DC]">
+                    {scrapingStatus?.runState?.isRunning
+                      ? 'RUNNING'
+                      : (scrapingStatus?.runState?.status || 'idle').toUpperCase()}
+                  </span>
+                </h2>
+              </div>
 
-          {/* Current QR Code */}
-          <div className="mb-6">
-            <p className="text-sm text-dark-400 mb-2">Current QR Code:</p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={fetchScrapingStatus}
+                  className="ws-btn-secondary py-1.5 px-3 text-xs"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  onClick={handleTriggerScraping}
+                  disabled={triggeringScrape || scrapingStatus?.runState?.isRunning}
+                  className="ws-btn-contrast py-1.5 px-3.5 text-xs"
+                >
+                  {triggeringScrape || scrapingStatus?.runState?.isRunning ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Play className="w-3 h-3 fill-current" />
+                  )}
+                  <span>
+                    {scrapingStatus?.runState?.isRunning ? 'Running...' : 'Trigger sync'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {scrapingStatus ? (
+              <div className="divide-y divide-white/[0.07]">
+                {/* Metrics Strip */}
+                <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
+                  <div className="p-4">
+                    <span className="text-xs text-[#8A8F98] block">Catalog size</span>
+                    <span className="text-2xl font-semibold text-[#F4F6FF] tabular-nums mt-0.5 block">
+                      {scrapingStatus.totalJobs?.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="p-4">
+                    <span className="text-xs text-[#8A8F98] block">Ingested (24h)</span>
+                    <span className="text-2xl font-semibold text-emerald-400 tabular-nums mt-0.5 block">
+                      +{scrapingStatus.jobsAddedLast24h}
+                    </span>
+                  </div>
+                  <div className="p-4">
+                    <span className="text-xs text-[#8A8F98] block">Ingested (2h)</span>
+                    <span className="text-2xl font-semibold text-[#868DFF] tabular-nums mt-0.5 block">
+                      +{scrapingStatus.jobsAddedLast2h}
+                    </span>
+                  </div>
+                  <div className="p-4">
+                    <span className="text-xs text-[#8A8F98] block">Last sync age</span>
+                    <span className="text-2xl font-semibold text-[#F4F6FF] tabular-nums mt-0.5 block">
+                      {scrapingStatus.hoursSinceLastSync}h
+                    </span>
+                  </div>
+                </div>
+
+                {/* Source Breakdown */}
+                <div className="p-5 space-y-3">
+                  <h3 className="text-xs font-semibold text-[#F4F6FF]">Source distribution</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                    {Object.entries(scrapingStatus.jobsBySource || {}).map(([source, count]) => (
+                      <div
+                        key={source}
+                        className="px-3 py-2 rounded-lg bg-[#0C0E13] border border-white/[0.07] flex items-center justify-between text-xs"
+                      >
+                        <span className="text-[#CBD0DC] truncate">{source}</span>
+                        <span className="font-mono text-[#8A8F98] tabular-nums ml-2">{count}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Schedule Metadata */}
+                <div className="px-5 py-3 bg-[#0C0E13] flex flex-wrap items-center justify-between gap-2 text-xs text-[#8A8F98]">
+                  <span>
+                    Next scheduled run:{' '}
+                    <strong className="text-[#E6E8F0] font-mono font-normal">
+                      {scrapingStatus.nextScheduledRun}
+                    </strong>
+                  </span>
+                  {scrapingStatus.runState?.lastResult && (
+                    <span>
+                      Last batch: {scrapingStatus.runState.lastResult.totalFound} discovered ·{' '}
+                      {scrapingStatus.runState.lastResult.totalSaved} saved
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="py-12 text-center">
+                <Loader2 className="w-5 h-5 animate-spin mx-auto text-[#6870FF]" />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ─── TAB 3: UTR PAYMENTS ─── */}
+      {activeTab === 'payments' && (
+        <div className="ws-panel overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[#0D0F14] flex items-center justify-between">
+            <h2 className="text-xs font-semibold text-[#F4F6FF]">
+              Pending UTR Requests ({pendingRequests.length})
+            </h2>
+            <button onClick={fetchPendingRequests} className="ws-btn-ghost text-xs">
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {pendingRequests.length === 0 ? (
+            <p className="text-xs text-[#8A8F98] text-center py-12">
+              All UTR verification requests have been processed.
+            </p>
+          ) : (
+            <div className="divide-y divide-white/[0.06]">
+              {pendingRequests.map((request) => (
+                <div
+                  key={request.id}
+                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/[0.015]"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-sm font-medium text-[#F4F6FF]">
+                        {request.user?.email}
+                      </span>
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#6870FF]/15 border border-[#6870FF]/35 text-[#C9CEFF]">
+                        {request.plan} · ₹{request.amount}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#8A8F98]">
+                      {request.utr && <span className="font-mono">UTR: {request.utr}</span>}
+                      <span>·</span>
+                      <span className="tabular-nums">
+                        {new Date(request.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleApproveRequest(request.id)}
+                      disabled={processing === request.id}
+                      className="ws-btn-contrast py-1.5 px-3 text-xs"
+                    >
+                      {processing === request.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                      <span>Approve</span>
+                    </button>
+                    <button
+                      onClick={() => handleRejectRequest(request.id)}
+                      disabled={processing === request.id}
+                      className="ws-btn-secondary py-1.5 px-3 text-xs text-red-300 hover:border-red-500/40"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Reject</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ─── TAB 4: QR ASSET ─── */}
+      {activeTab === 'qr' && (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <div className="md:col-span-5 ws-panel p-5 space-y-3">
+            <h2 className="text-xs font-semibold text-[#F4F6FF]">Active UPI QR Asset</h2>
             <div className="bg-white rounded-lg p-4 inline-block">
-              <img 
-                src={currentQrUrl || GITHUB_QR_URL} 
-                alt="Current Payment QR" 
-                className="w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 object-contain"
+              <img
+                src={currentQrUrl || GITHUB_QR_URL}
+                alt="Active Payment QR"
+                className="w-44 h-44 object-contain"
                 onError={(e) => {
-                  console.error('QR image failed to load:', e.target.src);
                   e.target.src = GITHUB_QR_URL;
                 }}
               />
             </div>
           </div>
 
-          {/* Upload New QR */}
-          <div className="border-t border-dark-700 pt-6">
-            <p className="text-sm text-dark-400 mb-4">Upload new QR code:</p>
-            
-            <label className="block w-full p-8 border-2 border-dashed border-dark-600 rounded-xl hover:border-primary-500 transition-colors cursor-pointer text-center mb-4">
+          <div className="md:col-span-7 ws-panel p-5 space-y-4">
+            <div>
+              <h2 className="text-xs font-semibold text-[#F4F6FF]">Replace QR Image</h2>
+              <p className="text-xs text-[#8A8F98] mt-0.5">
+                PNG, JPG, or WebP up to 5 MB. Served immediately in the UPI checkout sheet.
+              </p>
+            </div>
+
+            <label className="block w-full p-8 border border-dashed border-white/[0.14] rounded-lg hover:border-[#6870FF]/60 bg-[#0C0E13] transition-colors cursor-pointer text-center">
               <input
                 type="file"
                 accept="image/*"
@@ -693,19 +704,24 @@ function AdminDashboard() {
               {qrPreview ? (
                 <img src={qrPreview} alt="Preview" className="w-32 h-32 mx-auto object-contain" />
               ) : (
-                <>
-                  <Image className="w-12 h-12 text-dark-500 mx-auto mb-4" />
-                  <p className="text-white font-medium mb-1">Click to select QR image</p>
-                  <p className="text-sm text-dark-500">PNG, JPG, WebP • Max 5MB</p>
-                </>
+                <div className="space-y-1.5">
+                  <Image className="w-6 h-6 text-[#8A8F98] mx-auto" />
+                  <p className="text-xs font-medium text-[#F4F6FF]">Select replacement QR image</p>
+                </div>
               )}
             </label>
 
             {qrFile && (
-              <div className="flex items-center justify-between bg-dark-700 rounded-lg p-3 mb-4">
-                <span className="text-white">{qrFile.name}</span>
-                <button onClick={() => { setQrFile(null); setQrPreview(null); }} className="text-red-400">
-                  <XCircle className="w-5 h-5" />
+              <div className="flex items-center justify-between bg-[#0C0E13] border border-white/[0.08] rounded-lg px-3 py-2 text-xs">
+                <span className="text-[#F4F6FF] truncate">{qrFile.name}</span>
+                <button
+                  onClick={() => {
+                    setQrFile(null);
+                    setQrPreview(null);
+                  }}
+                  className="text-[#8A8F98] hover:text-red-400"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             )}
@@ -713,163 +729,101 @@ function AdminDashboard() {
             <button
               onClick={handleUploadQr}
               disabled={!qrFile || uploadingQr}
-              className="btn-primary w-full flex items-center justify-center gap-2 py-3 disabled:opacity-50"
+              className="ws-btn-contrast w-full py-2.5 text-xs"
             >
               {uploadingQr ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Uploading...
-                </>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <>
-                  <Upload className="w-5 h-5" />
-                  Upload QR Code
-                </>
+                <Upload className="w-3.5 h-3.5" />
               )}
+              <span>{uploadingQr ? 'Uploading...' : 'Publish QR asset'}</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Payments Tab */}
-      {activeTab === 'payments' && (
-        <div className="card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Clock className="w-5 h-5 text-yellow-400" />
-              Pending Payment Requests ({pendingRequests.length})
-            </h2>
-            <button onClick={fetchPendingRequests} className="btn-secondary text-sm">
-              <RefreshCw className="w-4 h-4" />
-            </button>
-          </div>
-
-          {pendingRequests.length === 0 ? (
-            <p className="text-dark-400 text-center py-8">No pending requests</p>
-          ) : (
-            <div className="space-y-4">
-              {pendingRequests.map((request) => (
-                <div key={request.id} className="bg-dark-700 rounded-lg p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="font-medium text-white">{request.user?.email}</p>
-                      <p className="text-sm text-primary-400">{request.plan} • ₹{request.amount}</p>
-                      {request.utr && (
-                        <p className="text-xs text-dark-400 font-mono mt-1">UTR: {request.utr}</p>
-                      )}
-                      <p className="text-xs text-dark-500 mt-1">
-                        {new Date(request.createdAt).toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => handleApproveRequest(request.id)}
-                        disabled={processing === request.id}
-                        className="btn-primary text-sm flex items-center gap-1 px-3 py-2"
-                      >
-                        {processing === request.id ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <CheckCircle className="w-4 h-4" />
-                        )}
-                        Approve
-                      </button>
-                      <button
-                        onClick={() => handleRejectRequest(request.id)}
-                        disabled={processing === request.id}
-                        className="bg-red-500/20 text-red-400 hover:bg-red-500/30 text-sm flex items-center gap-1 px-3 py-2 rounded-lg"
-                      >
-                        <XCircle className="w-4 h-4" />
-                        Reject
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* RBAC & Users Management Tab */}
+      {/* ─── TAB 5: RBAC & USERS ─── */}
       {activeTab === 'rbac' && (
-        <div className="card p-6">
-          <div className="flex items-center justify-between mb-6">
+        <div className="ws-panel overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[#0D0F14] flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                <Users className="w-5 h-5 text-primary-400" />
-                RBAC User & Role Management ({rbacUsers.length} Users)
+              <h2 className="text-xs font-semibold text-[#F4F6FF]">
+                User Directory &amp; Role Assignment ({rbacUsers.length})
               </h2>
-              <p className="text-xs text-dark-400 mt-1">
-                Assign ADMIN (full unrestricted access) or USER (tiered access) roles, change subscription plans, and reset AI usage quotas.
+              <p className="text-xs text-[#8A8F98] mt-0.5">
+                Modify RBAC roles, override plan entitlements, or reset metered AI counters.
               </p>
             </div>
-            <button onClick={fetchRbacUsers} className="btn-secondary text-sm flex items-center gap-1.5">
-              <RefreshCw className="w-4 h-4" />
-              Refresh
+            <button onClick={fetchRbacUsers} className="ws-btn-secondary py-1.5 px-3 text-xs">
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-white/[0.06]">
             {rbacUsers.map((u) => (
               <div
                 key={u.id}
-                className="bg-dark-800/90 border border-dark-700 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-4 sm:px-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-white/[0.015]"
               >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-white">{u.name || 'Unnamed User'}</span>
-                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded uppercase ${
-                      u.role === 'ADMIN'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-primary-500/20 text-primary-300 border border-primary-500/30'
-                    }`}>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-[#F4F6FF]">
+                      {u.name || 'Unnamed User'}
+                    </span>
+                    <span
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                        u.role === 'ADMIN'
+                          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                          : 'bg-white/[0.04] text-[#CBD0DC] border-white/[0.08]'
+                      }`}
+                    >
                       {u.role}
                     </span>
-                    <span className="text-xs px-2 py-0.5 rounded bg-dark-700 text-dark-200">
-                      Plan: {u.plan}
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.04] text-[#8A8F98]">
+                      {u.plan}
                     </span>
                   </div>
-                  <p className="text-xs text-dark-400 mt-0.5">{u.email}</p>
-                  <p className="text-xs text-dark-400 mt-1">
-                    AI Quota Used: <strong className="text-white">{u.aiMatchCount || 0}</strong> • Joined {new Date(u.createdAt).toLocaleDateString()}
+                  <p className="text-xs text-[#8A8F98] mt-0.5">
+                    {u.email} · Quota used:{' '}
+                    <strong className="text-[#F4F6FF] font-mono font-normal">
+                      {u.aiMatchCount || 0}
+                    </strong>{' '}
+                    · Joined {new Date(u.createdAt).toLocaleDateString()}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Role Select */}
                   <select
                     value={u.role}
                     disabled={updatingUserId === u.id}
                     onChange={(e) => handleUpdateUserRbac(u.id, e.target.value, u.plan, false)}
-                    className="input py-1.5 px-3 text-xs w-auto"
+                    className="ws-input py-1.5 px-2.5 text-xs w-auto"
                   >
                     <option value="USER">Role: USER</option>
-                    <option value="ADMIN">Role: ADMIN (Full Access)</option>
+                    <option value="ADMIN">Role: ADMIN</option>
                   </select>
 
-                  {/* Plan Select */}
                   <select
                     value={u.plan}
                     disabled={updatingUserId === u.id}
                     onChange={(e) => handleUpdateUserRbac(u.id, u.role, e.target.value, false)}
-                    className="input py-1.5 px-3 text-xs w-auto"
+                    className="ws-input py-1.5 px-2.5 text-xs w-auto"
                   >
-                    <option value="BASIC">Plan: BASIC (5 AI)</option>
-                    <option value="BASIC_PLUS">Plan: BASIC_PLUS (15 AI)</option>
-                    <option value="AI">Plan: AI (50 AI)</option>
-                    <option value="PRO_PLUS">Plan: PRO_PLUS (150 AI)</option>
-                    <option value="ULTIMATE">Plan: ULTIMATE (Unlimited)</option>
+                    <option value="BASIC">BASIC (5 AI)</option>
+                    <option value="BASIC_PLUS">BASIC_PLUS (15 AI)</option>
+                    <option value="AI">AI (50 AI)</option>
+                    <option value="PRO_PLUS">PRO_PLUS (150 AI)</option>
+                    <option value="ULTIMATE">ULTIMATE (∞)</option>
                   </select>
 
-                  {/* Reset Quota Button */}
                   <button
                     type="button"
                     disabled={updatingUserId === u.id}
                     onClick={() => handleUpdateUserRbac(u.id, u.role, u.plan, true)}
-                    className="btn-secondary py-1.5 px-3 text-xs"
+                    className="ws-btn-secondary py-1.5 px-3 text-xs"
                   >
-                    Reset Quota
+                    Reset quota
                   </button>
                 </div>
               </div>

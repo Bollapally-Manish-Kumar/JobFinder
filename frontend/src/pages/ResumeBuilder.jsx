@@ -1,18 +1,17 @@
 /**
- * Resume Builder Page - AI powered ATS PDF & LaTeX resume generator
+ * ResumeBuilder Page (AxonResume™) — Editorial Typesetting Studio (PDF & LaTeX)
  */
 
 import { useState, useMemo } from 'react';
-import { 
-  FileText, 
-  Sparkles, 
-  Copy, 
-  Check, 
+import { Link } from 'react-router-dom';
+import {
+  Copy,
+  Check,
   Download,
   Loader2,
   AlertCircle,
-  Eye,
-  Code
+  Code,
+  FileText,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import resumeService from '../services/resumeService';
@@ -21,6 +20,15 @@ import SEO from '../components/SEO';
 import { incrementUsageMetric } from '../utils/usageMetrics';
 import { parseLatexResume, downloadResumePdfFromLatex } from '../utils/latexToPdf';
 
+const SAMPLE_TARGET_JD = `Senior Full-Stack Engineer — Core Platform
+Responsibilities:
+- Architect and ship low-latency REST and streaming services using Node.js, TypeScript, and PostgreSQL.
+- Build high-craft frontend workflows in React 18 and Tailwind CSS with strict accessibility and performance budgets.
+- Design and evaluate LLM pipelines with structured schema validation, caching, and observability.
+Qualifications:
+- 2+ years building production web applications in JavaScript/TypeScript, React, and Node.js.
+- Strong foundation in relational data modeling (PostgreSQL / Prisma), Docker, and CI/CD automation.`;
+
 function ResumeBuilder() {
   const [jobDescription, setJobDescription] = useState('');
   const [latexCode, setLatexCode] = useState('');
@@ -28,7 +36,7 @@ function ResumeBuilder() {
   const [copied, setCopied] = useState(false);
   const [errorBanner, setErrorBanner] = useState(null);
   const [viewMode, setViewMode] = useState('preview'); // 'preview' | 'latex'
-  
+
   const { user } = useAuthStore();
 
   const parsedResume = useMemo(() => {
@@ -41,11 +49,10 @@ function ResumeBuilder() {
     }
   }, [latexCode, user]);
 
-  // Generate resume
   const handleGenerate = async () => {
     setErrorBanner(null);
     if (!jobDescription.trim()) {
-      toast.error('Please enter a job description');
+      toast.error('Enter a target job description');
       return;
     }
 
@@ -60,13 +67,13 @@ function ResumeBuilder() {
     try {
       const data = await resumeService.generateResume(jobDescription, {
         name: user?.name,
-        email: user?.email
+        email: user?.email,
       });
-      
+
       setLatexCode(data.latex);
       setViewMode('preview');
       incrementUsageMetric('resumeBuilds');
-      toast.success('Resume generated! Click "Download PDF" to save.');
+      toast.success('Resume typeset and ready for export');
     } catch (error) {
       const errData = error.response?.data;
       const title = errData?.error || 'Failed to generate resume';
@@ -78,34 +85,31 @@ function ResumeBuilder() {
     }
   };
 
-  // Copy LaTeX to clipboard
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(latexCode);
       setCopied(true);
-      toast.success('LaTeX copied to clipboard!');
+      toast.success('LaTeX source copied');
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error('Failed to copy');
     }
   };
 
-  // Download as PDF file directly
   const handleDownloadPdf = () => {
     if (!latexCode) return;
     try {
       downloadResumePdfFromLatex(latexCode, {
         name: user?.name,
-        email: user?.email
+        email: user?.email,
       });
-      toast.success('PDF resume downloaded!');
+      toast.success('PDF resume downloaded');
     } catch (err) {
       console.error('PDF generation failed:', err);
       toast.error('Failed to generate PDF: ' + err.message);
     }
   };
 
-  // Download as .tex file
   const handleDownloadTex = () => {
     const blob = new Blob([latexCode], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -116,299 +120,343 @@ function ResumeBuilder() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast.success('LaTeX (.tex) file downloaded!');
+    toast.success('LaTeX (.tex) downloaded');
   };
 
   return (
-    <div className="max-w-7xl mx-auto overflow-x-hidden">
-      <SEO 
-        title="AxonResume™ - AI Resume Builder | Download ATS-Optimized PDF Resumes"
-        description="Build professional ATS-friendly resumes with AI. AxonResume™ generates tailored PDF and LaTeX resumes from any job description."
+    <div className="space-y-5 pb-10">
+      <SEO
+        title="AxonResume™ — ATS PDF & LaTeX Typesetting Studio | GoAxonAI"
+        description="Typeset ATS-clean PDF and LaTeX resumes tailored to any target job specification."
         keywords="AI resume builder, ATS PDF resume, LaTeX resume generator, professional resume maker, GoAxonAI AxonResume"
         url="https://www.goaxonai.in/resume-builder"
       />
-      <div className="relative mb-6 md:mb-8 p-6 md:p-7 rounded-3xl border border-dark-700/70 bg-gradient-to-b from-dark-800/80 to-dark-900/50 overflow-hidden">
-        <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-[520px] h-40 bg-primary-500/15 rounded-full blur-3xl pointer-events-none" />
-        <h1 className="text-3xl md:text-4xl font-black text-[#F4F6FF] flex items-center justify-center gap-2 md:gap-3 tracking-tight relative">
-          <FileText className="w-7 h-7 md:w-8 md:h-8 text-primary-500" />
-          AxonResume™
-        </h1>
-        <p className="text-dark-300 mt-2 text-center relative max-w-2xl mx-auto">
-          AI-powered ATS PDF & LaTeX resume generator. Tailored to your target job description in one click.
-        </p>
+
+      {/* Studio Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-white/[0.07]">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F6FF]">
+            AxonResume Studio
+          </h1>
+          <p className="text-xs sm:text-sm text-[#8A8F98] mt-0.5">
+            Typeset an ATS-structured PDF and raw LaTeX document calibrated to a target role description.
+          </p>
+        </div>
+
+        <div className="text-xs text-[#8A8F98] flex items-center gap-2">
+          <span>Candidate source:</span>
+          <Link
+            to="/profile"
+            className="text-[#E6E8F0] hover:text-[#6870FF] font-medium underline underline-offset-4 decoration-white/20"
+          >
+            {user?.name || 'Profile dossier'}
+          </Link>
+        </div>
       </div>
 
       {errorBanner && (
-        <div className="mb-6 p-4 rounded-2xl border border-red-500/40 bg-red-500/10 text-red-200 flex items-start justify-between gap-4">
+        <div className="p-4 rounded-xl border border-red-500/35 bg-red-950/30 text-red-200 flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
             <div>
-              <h3 className="font-semibold text-red-300">
+              <h3 className="text-xs sm:text-sm font-semibold text-red-200">
                 {errorBanner.title} {errorBanner.status ? `(HTTP ${errorBanner.status})` : ''}
               </h3>
-              <p className="text-sm text-red-200/90 mt-1">{errorBanner.message}</p>
+              <p className="text-xs text-red-200/90 mt-1">{errorBanner.message}</p>
             </div>
           </div>
           <button
             onClick={() => setErrorBanner(null)}
-            className="text-xs px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200"
+            className="text-xs px-2.5 py-1 rounded-md bg-red-500/15 hover:bg-red-500/25 text-red-200"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      <div className="grid lg:grid-cols-2 gap-4 sm:gap-6">
-        {/* Input section */}
-        <div className="card min-w-0 overflow-hidden p-5 md:p-6 border border-dark-700/70">
-          <h2 className="text-lg font-semibold text-[#F4F6FF] mb-4 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary-400" />
-            Job Description
-          </h2>
+      {/* 5:7 Typesetting Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left 5 Cols: Target Job Specification Editor */}
+        <div className="lg:col-span-5 ws-panel overflow-hidden divide-y divide-white/[0.07]">
+          <div className="p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="jd-editor"
+                className="text-xs font-semibold text-[#F4F6FF]"
+              >
+                Target job specification
+              </label>
+              <button
+                type="button"
+                onClick={() => setJobDescription(SAMPLE_TARGET_JD)}
+                className="text-[11px] text-[#868DFF] hover:underline"
+              >
+                Insert sample JD
+              </button>
+            </div>
 
-          <div className="mb-4 rounded-xl border border-primary-500/30 bg-primary-500/10 px-4 py-3 text-xs text-primary-200">
-            We use your profile details and uploaded resume text (if available) to personalize the generated PDF & LaTeX resume.
+            <textarea
+              id="jd-editor"
+              value={jobDescription}
+              onChange={(e) => setJobDescription(e.target.value)}
+              placeholder="Paste the complete job description, required technical stack, and core responsibilities..."
+              className="ws-input min-h-[310px] text-xs sm:text-[13px] leading-relaxed resize-y break-words"
+              disabled={loading}
+            />
+
+            <div className="flex items-center justify-between text-[11px] text-[#686D77]">
+              <span className="font-mono tabular-nums">
+                {jobDescription.length} chars (50 min)
+              </span>
+              {jobDescription.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setJobDescription('')}
+                  className="hover:text-red-400 transition-colors"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
-          
-          <textarea
-            value={jobDescription}
-            onChange={(e) => setJobDescription(e.target.value)}
-            placeholder="Paste the job description here...
 
-Example:
-We are looking for a Software Engineer with 2+ years of experience in React, Node.js, and cloud technologies. The ideal candidate should have strong problem-solving skills..."
-            className="input min-h-[320px] resize-none break-all [overflow-wrap:anywhere]"
-            disabled={loading}
-          />
-
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4">
-            <span className="text-sm text-dark-400">
-              {jobDescription.length} characters (min. 50)
-            </span>
+          <div className="p-4 bg-[#0C0E13] space-y-3">
             <button
               onClick={handleGenerate}
               disabled={loading || jobDescription.length < 50}
-              className="btn-primary w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl"
+              className="ws-btn-contrast w-full py-2.5 text-xs"
             >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Generating Resume...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  Generate Resume
-                </>
-              )}
+              {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>{loading ? 'Typesetting document...' : 'Typeset tailored resume'}</span>
             </button>
-          </div>
 
-          {/* Tips */}
-          <div className="mt-6 p-4 bg-dark-800/70 border border-dark-700 rounded-xl">
-            <h3 className="text-sm font-medium text-[#F4F6FF] mb-2 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-primary-500" />
-              Tips for best results
-            </h3>
-            <ul className="text-sm text-dark-400 space-y-1">
-              <li>• Include the full job description with required skills and qualifications</li>
-              <li>• Download directly as a ready-to-submit ATS PDF or export the raw `.tex` source</li>
-              <li>• Complete your Profile and upload your base resume for rich personalization</li>
-            </ul>
+            <p className="text-[11px] text-[#686D77] leading-relaxed">
+              Combines your saved profile attributes and uploaded base resume text with the target posting&apos;s terminology. Export directly to ATS-clean PDF or Overleaf-ready <code className="font-mono text-[#AEB4C2]">.tex</code>.
+            </p>
           </div>
         </div>
 
-        {/* Output section */}
-        <div className="card min-w-0 overflow-hidden p-5 md:p-6 border border-dark-700/70">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        {/* Right 7 Cols: Document Easel & Paper Stage */}
+        <div className="lg:col-span-7 ws-panel overflow-hidden flex flex-col min-h-[540px]">
+          {/* Frame Toolbar */}
+          <div className="px-4 py-2.5 border-b border-white/[0.07] bg-[#0D0F14] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-[#F4F6FF]">
-                Generated Resume
-              </h2>
+              <span className="text-xs font-medium text-[#CBD0DC]">Document output</span>
               {latexCode && (
-                <div className="flex items-center bg-dark-900/80 p-1 rounded-xl border border-dark-700 ml-2">
+                <div className="inline-flex items-center bg-[#141720] p-0.5 rounded-md border border-white/[0.08] ml-1">
                   <button
                     type="button"
                     onClick={() => setViewMode('preview')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
+                    className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
                       viewMode === 'preview'
-                        ? 'bg-[#6870FF] text-[#F4F6FF]'
-                        : 'text-dark-400 hover:text-[#F4F6FF]'
+                        ? 'bg-white/[0.1] text-[#F4F6FF]'
+                        : 'text-[#8A8F98] hover:text-[#E6E8F0]'
                     }`}
                   >
-                    <Eye className="w-3.5 h-3.5" />
-                    PDF Preview
+                    Paper preview
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewMode('latex')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
+                    className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors ${
                       viewMode === 'latex'
-                        ? 'bg-[#6870FF] text-[#F4F6FF]'
-                        : 'text-dark-400 hover:text-[#F4F6FF]'
+                        ? 'bg-white/[0.1] text-[#F4F6FF]'
+                        : 'text-[#8A8F98] hover:text-[#E6E8F0]'
                     }`}
                   >
-                    <Code className="w-3.5 h-3.5" />
-                    LaTeX Code
+                    .tex source
                   </button>
                 </div>
               )}
             </div>
 
             {latexCode && (
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <button
-                  onClick={handleDownloadPdf}
-                  className="btn-primary py-1.5 px-4 text-xs sm:text-sm flex-1 sm:flex-none flex items-center justify-center gap-1.5 rounded-xl"
-                >
-                  <Download className="w-4 h-4" />
-                  Download PDF
-                </button>
-                <button
-                  onClick={handleDownloadTex}
-                  className="btn-secondary py-1.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 rounded-xl"
-                  title="Download raw LaTeX .tex file"
-                >
-                  <Code className="w-3.5 h-3.5" />
-                  .tex
-                </button>
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={handleCopy}
-                  className="btn-secondary py-1.5 px-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 rounded-xl"
+                  className="ws-btn-secondary py-1 px-2.5 text-xs"
                   title="Copy LaTeX source"
                 >
                   {copied ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      Copied
+                      <span>Copied</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      Copy
+                      <span>Copy</span>
                     </>
                   )}
+                </button>
+                <button
+                  onClick={handleDownloadTex}
+                  className="ws-btn-secondary py-1 px-2.5 text-xs font-mono"
+                  title="Download raw LaTeX file"
+                >
+                  <Code className="w-3.5 h-3.5" />
+                  <span>.tex</span>
+                </button>
+                <button
+                  onClick={handleDownloadPdf}
+                  className="ws-btn-primary py-1 px-3 text-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export PDF</span>
                 </button>
               </div>
             )}
           </div>
 
-          {loading ? (
-            <div className="flex items-center justify-center min-h-[360px]">
-              <div className="text-center">
-                <Loader2 className="w-8 h-8 animate-spin text-primary-500 mx-auto mb-4" />
-                <p className="text-dark-300">Generating your tailored resume...</p>
-                <p className="text-sm text-dark-400 mt-1">Building ATS PDF & LaTeX structure</p>
-              </div>
-            </div>
-          ) : latexCode ? (
-            viewMode === 'preview' && parsedResume ? (
-              /* Live Formatted Paper Preview */
-              <div className="bg-[#F4F6FF] text-[#0B0B0F] rounded-2xl p-6 sm:p-8 shadow-2xl max-h-[540px] overflow-y-auto border border-primary-500/30">
-                {/* Header */}
-                <div className="text-center border-b-2 border-[#6870FF] pb-4 mb-5">
-                  <h3 className="text-2xl font-black tracking-tight text-[#0B0B0F]">
-                    {parsedResume.name}
-                  </h3>
-                  {parsedResume.title && (
-                    <p className="text-sm font-semibold text-[#5258E8] mt-0.5">
-                      {parsedResume.title}
-                    </p>
-                  )}
-                  {parsedResume.contacts?.length > 0 && (
-                    <p className="text-xs text-gray-600 mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                      {parsedResume.contacts.map((c, idx) => (
-                        <span key={idx}>
-                          {idx > 0 && <span className="mr-2 text-gray-400">•</span>}
-                          {c}
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                </div>
-
-                {/* Sections */}
-                <div className="space-y-4">
-                  {parsedResume.sections.map((sec, sIdx) => (
-                    <div key={sIdx}>
-                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#4146C8] border-b border-gray-300 pb-1 mb-2.5">
-                        {sec.title}
-                      </h4>
-                      <div className="space-y-2.5 text-xs sm:text-sm text-gray-800">
-                        {sec.entries.map((entry, eIdx) => {
-                          if (entry.type === 'cventry') {
-                            return (
-                              <div key={eIdx} className="mb-2">
-                                <div className="flex flex-wrap justify-between items-baseline gap-2">
-                                  <span className="font-bold text-gray-900">
-                                    {[entry.title, entry.organization].filter(Boolean).join(' — ')}
-                                  </span>
-                                  {(entry.date || entry.location) && (
-                                    <span className="text-xs text-gray-500 font-medium">
-                                      {[entry.date, entry.location].filter(Boolean).join(' | ')}
-                                    </span>
-                                  )}
-                                </div>
-                                {entry.grade && (
-                                  <p className="text-xs italic text-gray-600">{entry.grade}</p>
-                                )}
-                                {entry.bullets?.length > 0 && (
-                                  <ul className="list-disc list-inside space-y-1 mt-1 text-xs text-gray-700">
-                                    {entry.bullets.map((b, bIdx) => (
-                                      <li key={bIdx}>{b}</li>
-                                    ))}
-                                  </ul>
-                                )}
-                              </div>
-                            );
-                          }
-                          if (entry.type === 'kv') {
-                            return (
-                              <p key={eIdx} className="text-xs leading-relaxed">
-                                {entry.label && <strong className="text-gray-900">{entry.label}: </strong>}
-                                <span className="text-gray-700">{entry.value}</span>
-                              </p>
-                            );
-                          }
-                          if (entry.type === 'bullets') {
-                            return (
-                              <ul key={eIdx} className="list-disc list-inside space-y-1 text-xs text-gray-700">
-                                {entry.bullets.map((b, bIdx) => (
-                                  <li key={bIdx}>{b}</li>
-                                ))}
-                              </ul>
-                            );
-                          }
-                          return (
-                            <p key={eIdx} className="text-xs leading-relaxed text-gray-700">
-                              {entry.text}
-                            </p>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              /* Raw LaTeX Code View */
-              <div className="relative">
-                <pre className="w-full max-w-full bg-dark-900/90 border border-dark-700 rounded-xl p-4 overflow-auto max-h-[540px] text-xs sm:text-sm text-dark-200 font-mono">
-                  {latexCode}
-                </pre>
-              </div>
-            )
-          ) : (
-            <div className="flex items-center justify-center min-h-[360px] border-2 border-dashed border-dark-700 rounded-xl bg-dark-900/40">
-              <div className="text-center">
-                <FileText className="w-12 h-12 text-dark-500 mx-auto mb-4" />
-                <p className="text-dark-300 font-medium">Your tailored PDF Resume will appear here</p>
-                <p className="text-sm text-dark-400 mt-1">
-                  Enter a job description and click Generate Resume
+          {/* Easel Stage */}
+          <div className="flex-1 bg-[#090A0E] p-4 sm:p-6 flex flex-col justify-center">
+            {loading ? (
+              <div className="text-center py-20 space-y-2.5">
+                <Loader2 className="w-6 h-6 animate-spin text-[#6870FF] mx-auto" />
+                <p className="text-xs font-medium text-[#E6E8F0]">
+                  Compiling LaTeX &amp; PDF layout...
+                </p>
+                <p className="text-[11px] text-[#686D77]">
+                  Structuring experience bullets for single-column ATS parsing
                 </p>
               </div>
-            </div>
-          )}
+            ) : latexCode ? (
+              viewMode === 'preview' && parsedResume ? (
+                /* Authentic Executive Typeset Paper Sheet */
+                <div className="bg-[#FAFAFC] text-[#111318] rounded-md p-6 sm:p-9 shadow-2xl max-h-[580px] overflow-y-auto border border-white/10 mx-auto w-full max-w-2xl">
+                  {/* Document Header */}
+                  <div className="border-b border-zinc-300 pb-3.5 mb-4">
+                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-950">
+                      {parsedResume.name}
+                    </h2>
+                    {parsedResume.title && (
+                      <p className="text-xs sm:text-sm font-medium text-zinc-700 mt-0.5">
+                        {parsedResume.title}
+                      </p>
+                    )}
+                    {parsedResume.contacts?.length > 0 && (
+                      <p className="text-[11px] text-zinc-600 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        {parsedResume.contacts.map((c, idx) => (
+                          <span key={idx}>
+                            {idx > 0 && <span className="mr-2 text-zinc-400">·</span>}
+                            {c}
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Document Sections */}
+                  <div className="space-y-4">
+                    {parsedResume.sections.map((sec, sIdx) => (
+                      <div key={sIdx}>
+                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-zinc-900 border-b border-zinc-200 pb-1 mb-2">
+                          {sec.title}
+                        </h3>
+                        <div className="space-y-2.5 text-xs text-zinc-800">
+                          {sec.entries.map((entry, eIdx) => {
+                            if (entry.type === 'cventry') {
+                              return (
+                                <div key={eIdx} className="mb-1.5">
+                                  <div className="flex flex-wrap justify-between items-baseline gap-2">
+                                    <span className="font-semibold text-zinc-950">
+                                      {[entry.title, entry.organization]
+                                        .filter(Boolean)
+                                        .join(' — ')}
+                                    </span>
+                                    {(entry.date || entry.location) && (
+                                      <span className="text-[11px] text-zinc-500 tabular-nums">
+                                        {[entry.date, entry.location].filter(Boolean).join(' · ')}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {entry.grade && (
+                                    <p className="text-[11px] italic text-zinc-600">
+                                      {entry.grade}
+                                    </p>
+                                  )}
+                                  {entry.bullets?.length > 0 && (
+                                    <ul className="list-disc list-outside ml-4 space-y-1 mt-1 text-xs text-zinc-700 leading-relaxed">
+                                      {entry.bullets.map((b, bIdx) => (
+                                        <li key={bIdx}>{b}</li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              );
+                            }
+                            if (entry.type === 'kv') {
+                              return (
+                                <p key={eIdx} className="text-xs leading-relaxed">
+                                  {entry.label && (
+                                    <strong className="font-semibold text-zinc-950">
+                                      {entry.label}:{' '}
+                                    </strong>
+                                  )}
+                                  <span className="text-zinc-700">{entry.value}</span>
+                                </p>
+                              );
+                            }
+                            if (entry.type === 'bullets') {
+                              return (
+                                <ul
+                                  key={eIdx}
+                                  className="list-disc list-outside ml-4 space-y-1 text-xs text-zinc-700 leading-relaxed"
+                                >
+                                  {entry.bullets.map((b, bIdx) => (
+                                    <li key={bIdx}>{b}</li>
+                                  ))}
+                                </ul>
+                              );
+                            }
+                            return (
+                              <p key={eIdx} className="text-xs leading-relaxed text-zinc-700">
+                                {entry.text}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                /* Raw LaTeX Source View */
+                <pre className="w-full bg-[#0D0F14] border border-white/[0.07] rounded-lg p-4 overflow-auto max-h-[580px] text-xs text-[#CBD0DC] font-mono leading-relaxed">
+                  {latexCode}
+                </pre>
+              )
+            ) : (
+              /* Architectural Paper Wireframe Empty State */
+              <div className="mx-auto w-full max-w-md py-8 px-6 rounded-lg border border-white/[0.06] bg-[#0D0F14] space-y-5">
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                  <div className="space-y-1.5">
+                    <div className="h-3 w-36 rounded bg-white/[0.08]" />
+                    <div className="h-2 w-52 rounded bg-white/[0.04]" />
+                  </div>
+                  <FileText className="w-4 h-4 text-[#5E636E]" />
+                </div>
+
+                <div className="space-y-3">
+                  <div className="h-2 w-24 rounded bg-white/[0.07]" />
+                  <div className="space-y-1.5">
+                    <div className="h-2 w-full rounded bg-white/[0.04]" />
+                    <div className="h-2 w-11/12 rounded bg-white/[0.04]" />
+                    <div className="h-2 w-4/5 rounded bg-white/[0.04]" />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-white/[0.05] text-center">
+                  <p className="text-xs font-medium text-[#CBD0DC]">
+                    Awaiting target job specification
+                  </p>
+                  <p className="text-[11px] text-[#686D77] mt-0.5">
+                    Paste a role description on the left to typeset a tailored single-column resume.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

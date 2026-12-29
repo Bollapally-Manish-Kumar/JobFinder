@@ -207,3 +207,13 @@ model AdminSettings {
   value     String   // e.g., "/uploads/admin-qr.png"
   updatedAt DateTime @updatedAt
 }
+
+model GeocodedLocation {
+  id                 String   @id @default(uuid())
+  normalizedLocation String   @unique
+  latitude           Float?
+  longitude          Float?
+  displayName        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}

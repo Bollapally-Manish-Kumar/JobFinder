@@ -1,15 +1,19 @@
 /**
- * MyApplications Page - Track job applications
- * Status: Applied → Interview → Offer → Rejected
+ * MyApplications Page — Application Pipeline Board & Co-Pilot Activity Ledger
+ * Stages: Applied → Interview → Offer → Rejected
  */
 
 import { safeUrl } from '../utils/safeUrl.js';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Briefcase, Clock, CheckCircle, XCircle, MessageSquare,
-  ArrowRight, ExternalLink, Trash2, Filter, BarChart2,
-  Send, Users, Award, X, Globe, ClipboardList, Zap, Shield, FileText
+  Clock,
+  MessageSquare,
+  ExternalLink,
+  Trash2,
+  Globe,
+  Shield,
+  Loader2,
 } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -18,32 +22,28 @@ import SEO from '../components/SEO';
 const STATUS_CONFIG = {
   APPLIED: {
     label: 'Applied',
-    icon: Send,
-    color: 'text-blue-400',
-    bg: 'bg-blue-500/20',
-    border: 'border-blue-500'
+    dot: 'bg-[#6870FF]',
+    text: 'text-[#C9CEFF]',
+    pill: 'bg-[#6870FF]/12 border-[#6870FF]/35 text-[#C9CEFF]',
   },
   INTERVIEW: {
     label: 'Interview',
-    icon: Users,
-    color: 'text-yellow-400',
-    bg: 'bg-yellow-500/20',
-    border: 'border-yellow-500'
+    dot: 'bg-amber-400',
+    text: 'text-amber-300',
+    pill: 'bg-amber-500/10 border-amber-500/30 text-amber-300',
   },
   OFFER: {
     label: 'Offer',
-    icon: Award,
-    color: 'text-green-400',
-    bg: 'bg-green-500/20',
-    border: 'border-green-500'
+    dot: 'bg-emerald-400',
+    text: 'text-emerald-300',
+    pill: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300',
   },
   REJECTED: {
-    label: 'Rejected',
-    icon: XCircle,
-    color: 'text-red-400',
-    bg: 'bg-red-500/20',
-    border: 'border-red-500'
-  }
+    label: 'Closed',
+    dot: 'bg-zinc-500',
+    text: 'text-[#8A8F98]',
+    pill: 'bg-white/[0.04] border-white/[0.1] text-[#AEB4C2]',
+  },
 };
 
 function MyApplications() {
@@ -53,7 +53,7 @@ function MyApplications() {
   const [axonEvents, setAxonEvents] = useState([]);
   const [loadingAxonEvents, setLoadingAxonEvents] = useState(true);
   const [filter, setFilter] = useState('ALL');
-  const [viewMode, setViewMode] = useState('KANBAN');
+  const [viewMode, setViewMode] = useState('KANBAN'); // 'KANBAN' | 'LIST' | 'LOG'
   const [editingNotes, setEditingNotes] = useState(null);
   const [noteText, setNoteText] = useState('');
   const [draggedAppId, setDraggedAppId] = useState(null);
@@ -66,8 +66,8 @@ function MyApplications() {
   const fetchApplications = async () => {
     try {
       const response = await api.get('/applications');
-      setApplications(response.data.applications);
-      setStats(response.data.stats);
+      setApplications(response.data.applications || []);
+      setStats(response.data.stats || { total: 0, applied: 0, interview: 0, offer: 0, rejected: 0 });
     } catch (error) {
       console.error('Error fetching applications:', error);
       toast.error('Failed to load applications');
@@ -90,7 +90,7 @@ function MyApplications() {
   const updateStatus = async (id, newStatus) => {
     try {
       await api.patch(`/applications/${id}`, { status: newStatus });
-      toast.success(`Status updated to ${STATUS_CONFIG[newStatus].label}`);
+      toast.success(`Moved to ${STATUS_CONFIG[newStatus].label}`);
       fetchApplications();
     } catch (error) {
       console.error('Error updating status:', error);
@@ -99,7 +99,7 @@ function MyApplications() {
   };
 
   const deleteApplication = async (id) => {
-    if (!confirm('Remove this application from tracker?')) return;
+    if (!confirm('Remove this application from your pipeline?')) return;
 
     try {
       await api.delete(`/applications/${id}`);
@@ -123,9 +123,8 @@ function MyApplications() {
     }
   };
 
-  const filteredApplications = filter === 'ALL'
-    ? applications
-    : applications.filter(app => app.status === filter);
+  const filteredApplications =
+    filter === 'ALL' ? applications : applications.filter((app) => app.status === filter);
 
   const groupedApplications = Object.keys(STATUS_CONFIG).reduce((acc, status) => {
     acc[status] = filteredApplications.filter((app) => app.status === status);
@@ -149,7 +148,7 @@ function MyApplications() {
     return new Date(date).toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short',
-      year: 'numeric'
+      year: 'numeric',
     });
   };
 
@@ -159,180 +158,235 @@ function MyApplications() {
       month: 'short',
       year: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     });
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+      <div className="flex items-center justify-center min-h-[55vh]">
+        <Loader2 className="w-6 h-6 text-[#6870FF] animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-4 md:py-8">
+    <div className="space-y-5 pb-10">
       <SEO
-        title="My Applications - Track Job Applications | GoAxonAI"
-        description="Track all your job applications in one place. Monitor application status, interviews, offers, and rejections."
+        title="Application Pipeline | GoAxonAI"
+        description="Track job applications across applied, interview, offer, and closed stages."
         keywords="job application tracker, application status, interview tracker, job search organizer"
         url="https://www.goaxonai.in/my-applications"
         noIndex={true}
       />
-      {/* Header */}
-      <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+
+      {/* Header & View Mode Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-white/[0.07]">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 flex items-center gap-3">
-            <ClipboardList className="w-8 h-8 text-white" />
-            My Applications
-          </h1>
-          <p className="text-dark-400">
-            Track your job applications and monitor your progress
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F6FF]">
+              Application Pipeline
+            </h1>
+            <span className="text-xs font-mono text-[#8A8F98] tabular-nums">
+              {stats.total} tracked
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-[#8A8F98] mt-0.5">
+            Manage active applications across stages, record interview notes, and audit AxonApply submissions.
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-xl border border-dark-700 bg-dark-800/60 self-start">
-          <button
-            onClick={() => setViewMode('KANBAN')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === 'KANBAN'
-              ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
-              : 'text-dark-400 hover:text-white'
+        <div className="inline-flex items-center bg-[#101218] p-0.5 rounded-lg border border-white/[0.08] self-start sm:self-auto">
+          {[
+            { id: 'KANBAN', label: 'Board' },
+            { id: 'LIST', label: 'Ledger' },
+            { id: 'LOG', label: `Co-Pilot Log (${axonEvents.length})` },
+          ].map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => setViewMode(mode.id)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                viewMode === mode.id
+                  ? 'bg-white/[0.09] text-[#F4F6FF]'
+                  : 'text-[#8A8F98] hover:text-[#E6E8F0]'
               }`}
-          >
-            Kanban
-          </button>
-          <button
-            onClick={() => setViewMode('LIST')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === 'LIST'
-              ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
-              : 'text-dark-400 hover:text-white'
-              }`}
-          >
-            List
-          </button>
+            >
+              {mode.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-        <div
-          onClick={() => setFilter('ALL')}
-          className={`card p-4 cursor-pointer transition-all ${filter === 'ALL' ? 'ring-2 ring-primary-500' : ''}`}
+      {/* Horizontal Pipeline Funnel Strip */}
+      <div className="ws-panel overflow-hidden grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07]">
+        <button
+          type="button"
+          onClick={() => {
+            setFilter('ALL');
+            if (viewMode === 'LOG') setViewMode('KANBAN');
+          }}
+          className={`relative px-4 py-3.5 text-left transition-colors ${
+            filter === 'ALL' && viewMode !== 'LOG'
+              ? 'bg-white/[0.04]'
+              : 'hover:bg-white/[0.02]'
+          }`}
         >
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary-500/20">
-              <BarChart2 className="w-5 h-5 text-primary-400" />
-            </div>
+          {filter === 'ALL' && viewMode !== 'LOG' && (
+            <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#6870FF]" />
+          )}
+          <span className="text-xs text-[#8A8F98] block">All stages</span>
+          <span className="text-xl font-semibold text-[#F4F6FF] tabular-nums mt-0.5 block">
+            {stats.total}
+          </span>
+        </button>
+
+        {Object.entries(STATUS_CONFIG).map(([status, config]) => {
+          const isActive = filter === status && viewMode !== 'LOG';
+          return (
+            <button
+              key={status}
+              type="button"
+              onClick={() => {
+                setFilter(status);
+                if (viewMode === 'LOG') setViewMode('KANBAN');
+              }}
+              className={`relative px-4 py-3.5 text-left transition-colors ${
+                isActive ? 'bg-white/[0.04]' : 'hover:bg-white/[0.02]'
+              }`}
+            >
+              {isActive && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#6870FF]" />
+              )}
+              <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8F98]">
+                <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
+                {config.label}
+              </span>
+              <span className="text-xl font-semibold text-[#F4F6FF] tabular-nums mt-0.5 block">
+                {stats[status.toLowerCase()] ?? 0}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ─── VIEW 3: AXONAPPLY CO-PILOT ACTIVITY LOG ─── */}
+      {viewMode === 'LOG' ? (
+        <div className="ws-panel overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[#0D0F14] flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-2xl font-bold text-white">{stats.total}</p>
-              <p className="text-xs text-dark-400">Total</p>
+              <h2 className="text-sm font-semibold text-[#F4F6FF]">AxonApply Submission Ledger</h2>
+              <p className="text-xs text-[#8A8F98]">
+                Chronological audit log of kits prepared, skipped, or confirmed submitted.
+              </p>
             </div>
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#8A8F98]">
+              <Shield className="w-3.5 h-3.5 text-emerald-400" />
+              User-confirmed submissions only
+            </span>
           </div>
-        </div>
 
-        {Object.entries(STATUS_CONFIG).map(([status, config]) => (
-          <div
-            key={status}
-            onClick={() => setFilter(status)}
-            className={`card p-4 cursor-pointer transition-all ${filter === status ? `ring-2 ${config.border}` : ''}`}
-          >
-            <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-lg ${config.bg}`}>
-                <config.icon className={`w-5 h-5 ${config.color}`} />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-white">
-                  {stats[status.toLowerCase()]}
-                </p>
-                <p className="text-xs text-dark-400">{config.label}</p>
-              </div>
+          {loadingAxonEvents ? (
+            <div className="py-12 flex justify-center">
+              <Loader2 className="w-5 h-5 text-[#6870FF] animate-spin" />
             </div>
-          </div>
-        ))}
-      </div>
-
-      {/* AxonApply History */}
-      <div className="card p-6 mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-orange-400" />
-            <h2 className="text-lg font-semibold text-white">AxonApply™ History</h2>
-          </div>
-          <div className="text-xs text-dark-500 flex items-center gap-2">
-            <Shield className="w-4 h-4 text-green-400" />
-            User-controlled submissions only
-          </div>
-        </div>
-
-        {loadingAxonEvents ? (
-          <div className="flex items-center justify-center py-6">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-          </div>
-        ) : axonEvents.length === 0 ? (
-          <div className="text-center py-6">
-            <FileText className="w-10 h-10 text-dark-500 mx-auto mb-2" />
-            <p className="text-dark-400 text-sm">No AxonApply™ activity yet.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="text-dark-400 border-b border-dark-700">
-                  <th className="text-left py-2">Job</th>
-                  <th className="text-left py-2">Company</th>
-                  <th className="text-left py-2">Platform</th>
-                  <th className="text-left py-2">Resume</th>
-                  <th className="text-left py-2">Status</th>
-                  <th className="text-left py-2">When</th>
-                </tr>
-              </thead>
-              <tbody>
-                {axonEvents.map((event) => (
-                  <tr key={event.id} className="border-b border-dark-800/50">
-                    <td className="py-2 text-white max-w-[220px] truncate">{event.jobTitle}</td>
-                    <td className="py-2 text-dark-300">{event.company}</td>
-                    <td className="py-2 text-dark-300">{event.platform}</td>
-                    <td className="py-2 text-dark-300">{event.resumeVersion || 'Default'}</td>
-                    <td className="py-2">
-                      <span className={`px-2 py-0.5 rounded text-xs ${
-                        event.status === 'APPLIED'
-                          ? 'bg-green-500/20 text-green-400'
-                          : event.status === 'SKIPPED'
-                          ? 'bg-red-500/20 text-red-400'
-                          : 'bg-yellow-500/20 text-yellow-400'
-                      }`}>
-                        {event.status}
-                      </span>
-                    </td>
-                    <td className="py-2 text-dark-400">{formatDateTime(event.appliedAt || event.updatedAt)}</td>
+          ) : axonEvents.length === 0 ? (
+            <div className="py-14 px-6 text-center space-y-2">
+              <p className="text-sm font-medium text-[#E6E8F0]">No AxonApply events logged yet</p>
+              <p className="text-xs text-[#8A8F98]">
+                Prepare and confirm an application kit in AxonApply to populate this audit trail.
+              </p>
+              <Link to="/axon-apply" className="ws-btn-secondary text-xs py-1.5 px-3.5 mt-2">
+                Open AxonApply
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-xs">
+                <thead>
+                  <tr className="text-[#686D77] border-b border-white/[0.07] bg-[#0E1016]">
+                    <th className="text-left font-medium px-5 py-2.5">Role</th>
+                    <th className="text-left font-medium px-4 py-2.5">Company</th>
+                    <th className="text-left font-medium px-4 py-2.5">Portal</th>
+                    <th className="text-left font-medium px-4 py-2.5">Resume version</th>
+                    <th className="text-left font-medium px-4 py-2.5">Outcome</th>
+                    <th className="text-right font-medium px-5 py-2.5">Timestamp</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Applications List / Board */}
-      {filteredApplications.length === 0 ? (
-        <div className="card p-6 sm:p-8 md:p-12 text-center">
-          <Briefcase className="w-16 h-16 text-dark-500 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">
-            {filter === 'ALL' ? 'No applications yet' : `No ${STATUS_CONFIG[filter]?.label || filter} applications`}
-          </h3>
-          <p className="text-dark-400 mb-6">
-            Start tracking your job applications from the Dashboard
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {axonEvents.map((event) => (
+                    <tr key={event.id} className="hover:bg-white/[0.02]">
+                      <td className="px-5 py-3 text-[#F4F6FF] font-medium max-w-[220px] truncate">
+                        {event.jobTitle}
+                      </td>
+                      <td className="px-4 py-3 text-[#CBD0DC]">{event.company}</td>
+                      <td className="px-4 py-3 text-[#8A8F98] font-mono text-[11px]">
+                        {event.platform}
+                      </td>
+                      <td className="px-4 py-3 text-[#8A8F98] truncate max-w-[180px]">
+                        {event.resumeVersion || 'Base resume'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-mono text-[10px] border ${
+                            event.status === 'APPLIED'
+                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                              : event.status === 'SKIPPED'
+                              ? 'bg-white/[0.04] border-white/[0.08] text-[#8A8F98]'
+                              : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                          }`}
+                        >
+                          {event.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right text-[#686D77] font-mono tabular-nums">
+                        {formatDateTime(event.appliedAt || event.updatedAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : filteredApplications.length === 0 ? (
+        /* Empty Pipeline State */
+        <div className="ws-panel py-16 px-6 text-center max-w-2xl">
+          <h2 className="text-base font-semibold text-[#F4F6FF]">
+            {filter === 'ALL'
+              ? 'No tracked applications yet'
+              : `No applications in ${STATUS_CONFIG[filter]?.label || filter}`}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#8A8F98] mt-1 max-w-md mx-auto leading-relaxed">
+            {filter === 'ALL'
+              ? 'Track applications directly from any card in the job feed or confirm submissions through AxonApply.'
+              : 'Select "All stages" above or drag an existing application card into this stage.'}
           </p>
-          <Link to="/dashboard" className="btn-primary inline-flex items-center gap-2">
-            Browse Jobs <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div className="mt-5 flex items-center justify-center gap-2.5">
+            {filter !== 'ALL' ? (
+              <button
+                type="button"
+                onClick={() => setFilter('ALL')}
+                className="ws-btn-secondary text-xs py-2 px-3.5"
+              >
+                Show all stages
+              </button>
+            ) : (
+              <>
+                <Link to="/dashboard" className="ws-btn-contrast text-xs py-2 px-4">
+                  Browse job feed
+                </Link>
+                <Link to="/axon-apply" className="ws-btn-secondary text-xs py-2 px-3.5">
+                  Open AxonApply
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       ) : viewMode === 'KANBAN' ? (
-        <div className="overflow-x-auto pb-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 min-w-[760px] md:min-w-0">
+        /* ─── VIEW 1: ARCHITECTURAL KANBAN BOARD ─── */
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {Object.entries(STATUS_CONFIG).map(([status, config]) => {
-              const StatusIcon = config.icon;
               const items = groupedApplications[status] || [];
 
               return (
@@ -340,34 +394,49 @@ function MyApplications() {
                   key={status}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => handleDropStatus(status)}
-                  className={`rounded-2xl border ${config.border} bg-dark-800/40 p-3 min-h-[420px] transition-colors ${draggedAppId ? 'border-dashed' : ''}`}
+                  className={`rounded-xl border bg-[#0E1016] flex flex-col min-h-[440px] transition-colors ${
+                    draggedAppId
+                      ? 'border-dashed border-[#6870FF]/45'
+                      : 'border-white/[0.07]'
+                  }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
+                  {/* Column Header */}
+                  <div className="px-3.5 py-3 border-b border-white/[0.06] flex items-center justify-between bg-[#101218] rounded-t-xl">
                     <div className="inline-flex items-center gap-2">
-                      <div className={`p-1.5 rounded-lg ${config.bg}`}>
-                        <StatusIcon className={`w-4 h-4 ${config.color}`} />
-                      </div>
-                      <h3 className="text-sm font-semibold text-white">{config.label}</h3>
+                      <span className={`w-2 h-2 rounded-full ${config.dot}`} />
+                      <h3 className="text-xs font-semibold text-[#F4F6FF]">{config.label}</h3>
                     </div>
-                    <span className="text-xs px-2 py-1 rounded-full bg-dark-700 text-dark-300">{items.length}</span>
+                    <span className="text-[11px] font-mono text-[#686D77] tabular-nums">
+                      {items.length}
+                    </span>
                   </div>
 
-                  <div className="space-y-3">
+                  {/* Column Tickets */}
+                  <div className="p-2.5 space-y-2.5 flex-1">
                     {items.map((app) => (
                       <div
                         key={app.id}
                         draggable
                         onDragStart={() => handleDragStart(app.id)}
                         onDragEnd={() => setDraggedAppId(null)}
-                        className="rounded-xl border border-dark-700 bg-dark-900/70 p-3 cursor-grab active:cursor-grabbing hover:border-dark-600 transition-colors"
+                        className="rounded-lg border border-white/[0.08] bg-[#13161F] hover:border-white/[0.16] p-3 cursor-grab active:cursor-grabbing transition-colors space-y-2.5"
                       >
-                        <p className="text-sm font-semibold text-white line-clamp-2">{app.job.title}</p>
-                        <p className="text-xs text-primary-400 mt-1">{app.job.company}</p>
-                        <div className="flex items-center gap-2 text-[11px] text-dark-400 mt-2">
-                          <Clock className="w-3 h-3" />
-                          {formatDate(app.appliedAt)}
+                        <div>
+                          <p className="text-[13px] font-medium text-[#F4F6FF] leading-snug line-clamp-2">
+                            {app.job.title}
+                          </p>
+                          <p className="text-xs text-[#AEB4C2] mt-0.5 truncate">
+                            {app.job.company}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between text-[11px] text-[#686D77]">
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Clock className="w-3 h-3" />
+                            {formatDate(app.appliedAt)}
+                          </span>
                           {app.job.isRemote && (
-                            <span className="inline-flex items-center gap-1 text-cyan-400 ml-auto">
+                            <span className="inline-flex items-center gap-1 text-[#868DFF]">
                               <Globe className="w-3 h-3" />
                               Remote
                             </span>
@@ -375,154 +444,168 @@ function MyApplications() {
                         </div>
 
                         {app.notes && (
-                          <div className="mt-2 text-xs text-dark-300 bg-dark-800/70 rounded-lg px-2 py-1.5 line-clamp-2">
+                          <div className="text-[11px] text-[#AEB4C2] bg-[#0C0E13] border border-white/[0.05] rounded px-2 py-1.5 line-clamp-2">
                             {app.notes}
                           </div>
                         )}
 
-                        <div className="flex items-center gap-2 mt-3">
-                          <a
-                            href={safeUrl(app.job.url)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 rounded-lg bg-dark-700 text-dark-400 hover:text-white hover:bg-dark-600"
+                        <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-1.5">
+                          <select
+                            value={app.status}
+                            onChange={(e) => updateStatus(app.id, e.target.value)}
+                            className="bg-[#0C0E13] border border-white/[0.08] rounded px-2 py-1 text-[11px] text-[#CBD0DC] focus:outline-none focus:border-[#6870FF]"
                           >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                          <button
-                            onClick={() => deleteApplication(app.id)}
-                            className="p-2 rounded-lg bg-dark-700 text-dark-400 hover:text-red-400 hover:bg-red-500/10"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                            {Object.entries(STATUS_CONFIG).map(([stKey, stCfg]) => (
+                              <option key={stKey} value={stKey} className="bg-[#101218]">
+                                {stCfg.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          <div className="flex items-center gap-1">
+                            <a
+                              href={safeUrl(app.job.url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1.5 rounded text-[#8A8F98] hover:text-[#F4F6FF] hover:bg-white/[0.06] transition-colors"
+                              title="Open posting"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                            <button
+                              onClick={() => deleteApplication(app.id)}
+                              className="p-1.5 rounded text-[#686D77] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                              title="Remove"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
 
                     {items.length === 0 && (
-                      <div className="text-xs text-dark-500 border border-dashed border-dark-700 rounded-xl p-4 text-center">
-                        Drop cards here
+                      <div className="text-[11px] text-[#5E636E] border border-dashed border-white/[0.06] rounded-lg py-6 px-3 text-center">
+                        Drop cards into {config.label}
                       </div>
                     )}
                   </div>
                 </div>
               );
             })}
-          </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        /* ─── VIEW 2: STRUCTURED LIST LEDGER ─── */
+        <div className="ws-panel overflow-hidden divide-y divide-white/[0.06]">
           {filteredApplications.map((app) => {
-            const config = STATUS_CONFIG[app.status];
-            const StatusIcon = config.icon;
+            const config = STATUS_CONFIG[app.status] || STATUS_CONFIG.APPLIED;
 
             return (
-              <div key={app.id} className="card p-5">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  {/* Job Info */}
-                  <div className="flex-1">
-                    <div className="flex items-start gap-3">
-                      <div className={`p-2 rounded-lg ${config.bg} flex-shrink-0`}>
-                        <StatusIcon className={`w-5 h-5 ${config.color}`} />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-white">
-                          {app.job.title}
-                        </h3>
-                        <p className="text-primary-400">{app.job.company}</p>
-                        <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-dark-400">
-                          <span>{app.job.location}</span>
-                          <span>•</span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            Applied {formatDate(app.appliedAt)}
-                          </span>
-                          {app.job.isRemote && (
-                            <>
-                              <span>•</span>
-                              <span className="flex items-center gap-1 text-cyan-400">
-                                <Globe className="w-3 h-3" />
-                                Remote
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
+              <div key={app.id} className="p-4 sm:px-5 hover:bg-white/[0.015] transition-colors">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2.5">
+                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${config.dot}`} />
+                      <h3 className="text-sm font-semibold text-[#F4F6FF] truncate">
+                        {app.job.title}
+                      </h3>
+                    </div>
+                    <div className="pl-4.5 flex flex-wrap items-center gap-2 text-xs text-[#8A8F98]">
+                      <span className="text-[#CBD0DC] font-medium">{app.job.company}</span>
+                      <span>·</span>
+                      <span>{app.job.location}</span>
+                      <span>·</span>
+                      <span className="tabular-nums">Applied {formatDate(app.appliedAt)}</span>
+                      {app.job.isRemote && (
+                        <>
+                          <span>·</span>
+                          <span className="text-[#868DFF]">Remote</span>
+                        </>
+                      )}
                     </div>
 
-                    {/* Notes */}
-                    {editingNotes === app.id ? (
-                      <div className="mt-3 ml-11">
-                        <textarea
-                          value={noteText}
-                          onChange={(e) => setNoteText(e.target.value)}
-                          placeholder="Add notes about this application..."
-                          className="input w-full h-20 text-sm"
-                        />
-                        <div className="flex gap-2 mt-2">
-                          <button
-                            onClick={() => saveNotes(app.id)}
-                            className="btn-primary text-xs px-3 py-1"
-                          >
-                            Save
-                          </button>
-                          <button
-                            onClick={() => setEditingNotes(null)}
-                            className="btn-ghost text-xs px-3 py-1"
-                          >
-                            Cancel
-                          </button>
+                    {/* Inline Notes Editor */}
+                    <div className="pl-4.5 pt-1">
+                      {editingNotes === app.id ? (
+                        <div className="space-y-2 max-w-xl mt-1">
+                          <textarea
+                            value={noteText}
+                            onChange={(e) => setNoteText(e.target.value)}
+                            placeholder="Record recruiter contact, interview rounds, or follow-up dates..."
+                            className="ws-input h-20 text-xs"
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => saveNotes(app.id)}
+                              className="ws-btn-primary text-xs py-1 px-3"
+                            >
+                              Save note
+                            </button>
+                            <button
+                              onClick={() => setEditingNotes(null)}
+                              className="ws-btn-ghost text-xs"
+                            >
+                              Cancel
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ) : app.notes ? (
-                      <div
-                        onClick={() => { setEditingNotes(app.id); setNoteText(app.notes); }}
-                        className="mt-3 ml-11 p-2 bg-dark-700 rounded text-sm text-dark-300 cursor-pointer hover:bg-dark-600 flex items-center gap-2"
-                      >
-                        <MessageSquare className="w-3 h-3" />
-                        {app.notes}
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => { setEditingNotes(app.id); setNoteText(''); }}
-                        className="mt-3 ml-11 text-xs text-dark-500 hover:text-dark-300"
-                      >
-                        + Add notes
-                      </button>
-                    )}
+                      ) : app.notes ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingNotes(app.id);
+                            setNoteText(app.notes);
+                          }}
+                          className="mt-1 px-2.5 py-1.5 bg-[#0C0E13] border border-white/[0.07] rounded-md text-xs text-[#CBD0DC] hover:border-white/[0.15] inline-flex items-center gap-2 text-left"
+                        >
+                          <MessageSquare className="w-3 h-3 text-[#8A8F98] flex-shrink-0" />
+                          <span>{app.notes}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingNotes(app.id);
+                            setNoteText('');
+                          }}
+                          className="text-[11px] text-[#686D77] hover:text-[#AEB4C2] transition-colors"
+                        >
+                          + Add note
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 ml-11 md:ml-0">
-                    {/* Status Selector */}
+                  {/* Stage & Actions */}
+                  <div className="flex items-center gap-2 self-end md:self-center">
                     <select
                       value={app.status}
                       onChange={(e) => updateStatus(app.id, e.target.value)}
-                      className={`input text-sm py-2 px-3 ${config.bg} ${config.color} border ${config.border}`}
+                      className={`ws-input w-auto text-xs py-1.5 px-3 border ${config.pill}`}
                     >
                       {Object.entries(STATUS_CONFIG).map(([status, cfg]) => (
-                        <option key={status} value={status} className="bg-dark-800 text-white">
+                        <option key={status} value={status} className="bg-[#101218] text-[#F4F6FF]">
                           {cfg.label}
                         </option>
                       ))}
                     </select>
 
-                    {/* View Job */}
                     <a
                       href={safeUrl(app.job.url)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2 rounded-lg bg-dark-700 text-dark-400 hover:text-white hover:bg-dark-600"
+                      className="ws-btn-secondary p-2"
+                      title="Open job posting"
                     >
-                      <ExternalLink className="w-5 h-5" />
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </a>
 
-                    {/* Delete */}
                     <button
                       onClick={() => deleteApplication(app.id)}
-                      className="p-2 rounded-lg bg-dark-700 text-dark-400 hover:text-red-400 hover:bg-red-500/10"
+                      className="ws-btn-secondary p-2 text-[#8A8F98] hover:text-red-400"
+                      title="Remove application"
                     >
-                      <Trash2 className="w-5 h-5" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>

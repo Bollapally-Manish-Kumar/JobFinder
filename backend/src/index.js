@@ -65,6 +65,7 @@ app.set('trust proxy', 1);
 app.use(cors({
   origin: [
     "http://localhost:5173",
+    "http://localhost:5174",
     "https://job-finder-two-kappa.vercel.app",
     "https://www.goaxonai.in"
   ],

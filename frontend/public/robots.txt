@@ -10,7 +10,6 @@ Disallow: /saved-jobs
 Disallow: /my-applications
 Disallow: /profile
 Disallow: /payment
-Disallow: /usage-center
 Disallow: /admin-dashboard
 Disallow: /manage-*
 Disallow: /oauth-success
