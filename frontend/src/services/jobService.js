@@ -16,6 +16,14 @@ export const jobService = {
     return response.data;
   },
 
+  getMapLocationCoordinates: async (location) => {
+    const response = await api.get('/jobs/map/geocode', {
+      params: { location },
+      timeout: 180000,
+    });
+    return response.data;
+  },
+
   // Search jobs
   searchJobs: async (query, filters = {}) => {
     const params = new URLSearchParams({

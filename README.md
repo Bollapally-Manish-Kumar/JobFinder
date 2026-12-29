@@ -1,337 +1,127 @@
 # GoAxonAI
 
-> 🧠 Your AI Agent for Career Success | Think Less. Apply Smarter.
+GoAxonAI is a job-search and career-support platform with job discovery, AI-assisted matching, resume tools, application tracking, and a browser-based application assistant.
 
-A full-stack AI-powered job platform that thinks for your career. Scans 50+ sources, matches your skills, and helps you apply smarter.
+## Features
 
-![GoAxonAI Screenshot](screenshot.png)
+- **Job search:** Browse, search, and filter aggregated job listings; save jobs for later.
+- **AI job matching:** Compare a resume with a job description or a listing in the job database.
+- **Resume builder:** Create and tailor resumes, including LaTeX-based output.
+- **Application tracking:** Track job applications and their status.
+- **AxonMap™:** Explore job locations in Bengaluru, Hyderabad, across India, and globally. Locations not covered by built-in coordinates are geocoded through OpenStreetMap; locations that cannot be resolved remain visible in the list without a misleading map pin.
+- **AxonApply™:** Browser-extension-assisted application workflows. The user reviews and controls final submission.
+- **Accounts and administration:** Authentication, profiles, subscription/payment flows, and admin tools.
 
-## 🎯 Core Features (Axon Suite™)
+## Technology
 
-- **⚡ AxonApply™** (MAIN): AI-assisted job application agent — fills forms, uploads resumes, you submit
-- **AxonSearch™**: AI-powered job aggregation from 50+ sources
-- **AxonMatch™**: JD ↔ Resume intelligence with match scores
-- **AxonResume™**: AI LaTeX resume builder, ATS-friendly
-- **AxonTrack**: Application tracking & follow-up reminders
+- **Frontend:** React 18, Vite, Tailwind CSS, React Router, Zustand, Leaflet
+- **Backend:** Node.js 20, Express, Prisma
+- **Database:** PostgreSQL
+- **Integrations:** Groq for AI features, OpenStreetMap for maps and city geocoding, plus configured job-source and payment integrations
 
-## ⚖️ Legal & Safe
+## Repository layout
 
-> **GoAxonAI provides AI-assisted application tools. Applications are submitted only with explicit user action.**
-
-AxonApply™ follows 3 golden rules:
-1. ✅ Agent works **inside the user's browser** (Chrome extension)
-2. ✅ Agent fills forms **with user data & permission**
-3. ✅ Final submission is **user-controlled**
-
-## 📄 Docs
-
-- Privacy Policy: `docs/PRIVACY_POLICY.md`
-- Terms & Conditions: `docs/TERMS_AND_CONDITIONS.md`
-- Developer Docs: `docs/DEVELOPER.md`
-
-## Development & CI
-
-The frontend and backend use separate `package.json` and lockfiles. See `docs/DEVELOPER.md` for setup instructions.
-
-GitHub Actions runs these checks on pull requests and pushes to `main` when the matching area changes:
-
-- **Frontend CI** installs `frontend/` dependencies with `npm ci` and runs `npm run build`.
-- **Backend Unit Checks** runs the isolated LaTeX utility test with `node --test test/latex.test.js`.
-
-These workflows validate builds and a backend unit test; they do not deploy the application. Frontend lint and database/AI integration tests are not included yet because lint configuration and service-independent test setup are still needed.
-
-## 🧠 System Architecture
-
-```
-Frontend (React + Tailwind)
-        |
-Backend (Node.js + Express)
-        |
-Database (PostgreSQL / SQLite)
-        |
-Job Collectors (Scrapers + APIs)
-        |
-AI Service (Gemini API)
+```text
+frontend/             React application
+backend/              Express API, scrapers, and Prisma schema
+axonapply-extension/  AxonApply™ Chrome extension
+docs/                 Developer and product documentation
+.github/workflows/    Build and unit-test workflows
 ```
 
-## ✨ Features
+## Requirements
 
-- **AxonSearch™**: Aggregate jobs from 50+ company career pages automatically
-- **AxonMatch™**: AI-powered JD ↔ Resume matching with eligibility scores
-- **AxonResume™**: AI-powered LaTeX resume generator using Gemini API
-- **AxonTrack**: Track applications, resume versions, follow-ups
-- **Payment System**: ₹10/month subscription via Razorpay (UPI + Card)
-- **User Authentication**: JWT-based secure auth
-- **Save Jobs**: Bookmark jobs for later
-- **Responsive Design**: Works on all devices
+- Node.js 20
+- PostgreSQL
+- Credentials for any optional integrations you plan to use
 
-## 📁 Project Structure
+Backend and frontend dependencies are managed separately. Each app has its own `.env.example`; copy it to `.env` in that app's directory and fill in the values needed for your local setup. Keep secrets out of source control. Values prefixed with `VITE_` are included in the browser bundle and must not contain secrets.
 
-```
-goaxonai/
-├── frontend/
-│   ├── src/
-│   │   ├── pages/          # React pages
-│   │   ├── components/     # Reusable components
-│   │   ├── hooks/          # Custom hooks & state
-│   │   ├── services/       # API services
-│   │   └── styles/         # Global styles
-│   └── package.json
-│
-├── backend/
-│   ├── src/
-│   │   ├── routes/         # API routes
-│   │   ├── controllers/    # Route handlers
-│   │   ├── services/       # Business logic
-│   │   ├── scrapers/       # Job scrapers
-│   │   ├── middlewares/    # Auth, error handling
-│   │   ├── models/         # Prisma models
-│   │   └── utils/          # Helper utilities
-│   ├── prisma/
-│   │   └── schema.prisma   # Database schema
-│   └── package.json
-│
-├── .env                    # Environment variables
-└── README.md
-```
+## Local development
 
-## 🛠️ Tech Stack
+### 1. Configure the backend
 
-### Frontend
-- React 18 + Vite
-- Tailwind CSS
-- React Router v6
-- Zustand (state management)
-- Lucide React (icons)
-- React Hot Toast
-
-### Backend
-- Node.js + Express
-- PostgreSQL + Prisma ORM
-- JWT Authentication
-- Razorpay Payment Gateway
-- Cheerio + Axios (scraping)
-
-### AI
-- Google Gemini API (resume generation)
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- PostgreSQL (or use SQLite for development)
-- Razorpay account (for payments)
-- Google AI Studio account (for Gemini API)
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/yourusername/goaxonai.git
-cd goaxonai
-```
-
-### 2. Set up environment variables
-
-Create a `.env` file in the root directory:
-
-```env
-# AUTH
-JWT_SECRET=your_super_secret_jwt_key
-
-# DATABASE
-DATABASE_URL=postgresql://user:password@localhost:5432/jobfinder
-
-# PAYMENTS (Get from https://dashboard.razorpay.com)
-RAZORPAY_KEY_ID=rzp_test_xxxxx
-RAZORPAY_KEY_SECRET=your_razorpay_secret
-
-# GEMINI API (Get from https://makersuite.google.com/app/apikey)
-GEMINI_API_KEY=AIzaSyXXXXXX
-
-# SCRAPING
-USER_AGENT=GoAxonAI/1.0
-
-# SERVER
-PORT=5000
-NODE_ENV=development
-
-# FRONTEND URL (for CORS)
-FRONTEND_URL=http://localhost:5173
-```
-
-### 3. Install dependencies
-
-```bash
-# Backend
-cd backend
-npm install
-
-# Frontend
-cd ../frontend
-npm install
-```
-
-### 4. Set up database
+Set `DATABASE_URL` and `JWT_SECRET` in `backend/.env`. Add optional integration keys such as `GROQ_API_KEY` when you need those features.
 
 ```bash
 cd backend
-
-# Generate Prisma client
+npm ci
 npm run db:generate
-
-# Push schema to database
 npm run db:push
-
-# (Optional) Open Prisma Studio
-npm run db:studio
-```
-
-### 5. Seed jobs (optional)
-
-```bash
-cd backend
-npm run scrape
-```
-
-### 6. Start development servers
-
-```bash
-# Terminal 1 - Backend
-cd backend
 npm run dev
+```
 
-# Terminal 2 - Frontend
+The API starts on `http://localhost:5000` by default. `PORT` can override the port.
+
+### 2. Configure and start the frontend
+
+The frontend defaults to `http://localhost:5000/api` for its API. Set `VITE_API_URL` in `frontend/.env` if your backend uses a different URL.
+
+```bash
 cd frontend
+npm ci
 npm run dev
 ```
 
-The app will be available at:
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:5000
+Vite prints the local frontend URL when it starts (normally `http://localhost:5173`).
 
-## 📡 API Endpoints
+### 3. Optional: run the job scrapers
 
-### Authentication
-```
-POST /api/auth/register    - Register new user
-POST /api/auth/login       - Login user
-GET  /api/auth/profile     - Get current user
-PUT  /api/auth/profile     - Update profile
-```
+Configure the required source credentials in `backend/.env`, then run:
 
-### Jobs
-```
-GET  /api/jobs             - Get all jobs (with blur for free users)
-GET  /api/jobs/search      - Search jobs
-GET  /api/jobs/:id         - Get single job
-GET  /api/jobs/user/saved  - Get saved jobs
-POST /api/jobs/:id/save    - Save a job
-DELETE /api/jobs/:id/save  - Unsave a job
-```
-
-### Payments
-```
-POST /api/payments/create-order  - Create Razorpay order
-POST /api/payments/verify        - Verify payment
-GET  /api/payments/history       - Get payment history
-GET  /api/payments/status        - Get subscription status
-```
-
-### Resume
-```
-POST /api/resume/generate  - Generate LaTeX resume (paid only)
-```
-
-## 💳 Payment Flow
-
-1. User clicks "Pay ₹10" button
-2. Frontend calls `/api/payments/create-order`
-3. Backend creates Razorpay order
-4. Razorpay checkout opens
-5. User completes payment (UPI/Card)
-6. Razorpay sends callback to frontend
-7. Frontend calls `/api/payments/verify` with payment details
-8. Backend verifies signature and updates user's `isPaid` status
-9. User gets 30-day access to all features
-
-## 🔐 Security Features
-
-- JWT token authentication
-- Password hashing with bcrypt
-- Rate limiting (100 req/15min general, 20 req/15min auth)
-- Input validation with express-validator
-- Razorpay signature verification
-- CORS protection
-- Environment variable protection
-
-## 🤖 Job Scraping
-
-The platform scrapes jobs from official company career pages only:
-- ✅ Accenture Careers
-- ✅ TCS iBegin
-- ✅ Infosys Careers
-- ✅ Wipro Careers
-
-**Note**: LinkedIn and Indeed scraping is avoided due to legal restrictions.
-
-Run scrapers manually:
 ```bash
 cd backend
 npm run scrape
 ```
 
-## 📱 Screenshots
+## Job Map and geocoding
 
-### Home Page
-- Hero section with call-to-action
-- How it works explanation
-- Pricing section
+The Job Map loads recent jobs and India-eligible listings. Bengaluru and Hyderabad use built-in city/neighborhood coordinates; other Indian locations are looked up through OpenStreetMap Nominatim. Coordinates and no-match responses are cached in PostgreSQL. A database advisory lock serializes uncached lookups across backend instances that share the same database.
 
-### Dashboard
-- Job listings with search and filters
-- Blur effect for locked jobs
-- Save/bookmark functionality
+The `GeocodedLocation` cache model is part of the Prisma schema. Run `npm run db:generate` and `npm run db:push` from `backend/` before using the updated map against a database that has not yet been updated. `OSM_GEOCODER_URL` can point to a self-hosted Nominatim-compatible `/search` endpoint; otherwise the public Nominatim endpoint is used. See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/).
 
-### Payment Page
-- Razorpay integration
-- UPI and Card options
-- Subscription status
+## Useful commands
 
-### Resume Builder
-- Job description input
-- AI-generated LaTeX output
-- Copy and download options
+| Directory | Command | Purpose |
+| --- | --- | --- |
+| `frontend/` | `npm run dev` | Start the Vite development server |
+| `frontend/` | `npm run build` | Create the production frontend build |
+| `frontend/` | `npm run preview` | Preview the production build |
+| `backend/` | `npm run dev` | Start the API with Nodemon |
+| `backend/` | `npm start` | Start the API |
+| `backend/` | `npm run db:generate` | Generate the Prisma client |
+| `backend/` | `npm run db:push` | Apply the Prisma schema to the database |
+| `backend/` | `npm run db:studio` | Open Prisma Studio |
+| `backend/` | `npm run scrape` | Run configured job scrapers |
 
-## 🚀 Deployment
+## Tests and CI
 
-### Backend (Railway/Render)
-1. Push code to GitHub
-2. Connect to Railway/Render
-3. Set environment variables
-4. Deploy
+Run the focused checks from the corresponding directory:
 
-### Frontend (Vercel/Netlify)
-1. Push code to GitHub
-2. Connect to Vercel/Netlify
-3. Set `VITE_API_URL` environment variable
-4. Deploy
+```bash
+# Frontend production build
+cd frontend
+npm run build
 
-### Database
-- Use Railway PostgreSQL or Supabase for production
+# Backend LaTeX utility test
+cd ../backend
+node --test test/latex.test.js
 
-## 📝 License
+# Job Map geocoder input/result tests
+node --test test/mapGeocoder.test.js
+```
 
-MIT License - feel free to use this project for learning or commercial purposes.
+GitHub Actions runs the frontend production build and the isolated backend LaTeX test on relevant pull requests and pushes to `main`. These workflows validate changes; they do not deploy the application. See [Developer Docs](docs/DEVELOPER.md) for additional local-development and extension instructions.
 
-## 🤝 Contributing
+## API overview
 
-Contributions are welcome! Please open an issue or submit a pull request.
+The API is mounted under `/api`. Main route groups include:
 
-## 📧 Support
+- `/auth` — registration, login, and OAuth
+- `/jobs` — listings, search, saved jobs, and map geocoding
+- `/applications` — application tracking
+- `/resume`, `/ai`, and `/ai-match` — resume and AI features
+- `/payments` — payment and subscription operations
+- `/profile`, `/admin`, and `/axon-apply` — account, administration, and application-assistant operations
 
-For support, email support@goaxonai.in or open an issue.
-
----
-
-Built with 🧠 by GoAxonAI | Your AI Agent for Career Success
+The health endpoint is `GET /api/health`.

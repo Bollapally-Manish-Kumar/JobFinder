@@ -41,6 +41,21 @@ const BANGALORE_ANCHORS = [
   { name: 'Banashankari, Bengaluru', lat: 12.9255, lng: 77.5468 },
 ];
 
+const HYDERABAD_ANCHORS = [
+  { name: 'HITEC City, Hyderabad', lat: 17.4435, lng: 78.3772 },
+  { name: 'Gachibowli, Hyderabad', lat: 17.4401, lng: 78.3489 },
+  { name: 'Madhapur, Hyderabad', lat: 17.4483, lng: 78.3915 },
+  { name: 'Kondapur, Hyderabad', lat: 17.4604, lng: 78.3560 },
+  { name: 'Financial District, Hyderabad', lat: 17.4170, lng: 78.3400 },
+  { name: 'Banjara Hills, Hyderabad', lat: 17.4126, lng: 78.4482 },
+  { name: 'Jubilee Hills, Hyderabad', lat: 17.4310, lng: 78.4070 },
+  { name: 'Begumpet, Hyderabad', lat: 17.4448, lng: 78.4660 },
+  { name: 'Secunderabad, Hyderabad', lat: 17.4399, lng: 78.4983 },
+  { name: 'Uppal, Hyderabad', lat: 17.4058, lng: 78.5591 },
+];
+
+const INDIA_CENTER = { lat: 20.5937, lng: 78.9629 };
+
 const CITY_COORDS = [
   { match: /koramangala/i, lat: 12.9352, lng: 77.6245, hubName: 'Koramangala, Bengaluru', region: 'bangalore' },
   { match: /hsr/i, lat: 12.9121, lng: 77.6446, hubName: 'HSR Layout, Bengaluru', region: 'bangalore' },
@@ -48,12 +63,24 @@ const CITY_COORDS = [
   { match: /whitefield/i, lat: 12.9698, lng: 77.7500, hubName: 'Whitefield, Bengaluru', region: 'bangalore' },
   { match: /bellandur|marathahalli|orr/i, lat: 12.9304, lng: 77.6784, hubName: 'Bellandur / ORR, Bengaluru', region: 'bangalore' },
   { match: /electronic city/i, lat: 12.8452, lng: 77.6602, hubName: 'Electronic City, Bengaluru', region: 'bangalore' },
-  { match: /bangalore|bengaluru|karnataka/i, lat: 12.9716, lng: 77.5946, hubName: 'Bengaluru', region: 'bangalore' },
-  { match: /hyderabad|telangana/i, lat: 17.4435, lng: 78.3772, hubName: 'HITEC City, Hyderabad', region: 'india' },
-  { match: /mumbai|maharashtra/i, lat: 19.0658, lng: 72.8691, hubName: 'BKC / Powai, Mumbai', region: 'india' },
+  { match: /bangalore|bengaluru/i, lat: 12.9716, lng: 77.5946, hubName: 'Bengaluru', region: 'bangalore' },
+  { match: /hitec city/i, lat: 17.4435, lng: 78.3772, hubName: 'HITEC City, Hyderabad', region: 'hyderabad' },
+  { match: /madhapur/i, lat: 17.4483, lng: 78.3915, hubName: 'Madhapur, Hyderabad', region: 'hyderabad' },
+  { match: /gachibowli/i, lat: 17.4401, lng: 78.3489, hubName: 'Gachibowli, Hyderabad', region: 'hyderabad' },
+  { match: /kondapur/i, lat: 17.4604, lng: 78.3560, hubName: 'Kondapur, Hyderabad', region: 'hyderabad' },
+  { match: /financial district|nanakramguda/i, lat: 17.4170, lng: 78.3400, hubName: 'Financial District, Hyderabad', region: 'hyderabad' },
+  { match: /banjara hills/i, lat: 17.4126, lng: 78.4482, hubName: 'Banjara Hills, Hyderabad', region: 'hyderabad' },
+  { match: /jubilee hills/i, lat: 17.4310, lng: 78.4070, hubName: 'Jubilee Hills, Hyderabad', region: 'hyderabad' },
+  { match: /begumpet/i, lat: 17.4448, lng: 78.4660, hubName: 'Begumpet, Hyderabad', region: 'hyderabad' },
+  { match: /secunderabad/i, lat: 17.4399, lng: 78.4983, hubName: 'Secunderabad, Hyderabad', region: 'hyderabad' },
+  { match: /uppal/i, lat: 17.4058, lng: 78.5591, hubName: 'Uppal, Hyderabad', region: 'hyderabad' },
+  { match: /hyderabad/i, lat: 17.3850, lng: 78.4867, hubName: 'Hyderabad', region: 'hyderabad' },
+  { match: /mumbai/i, lat: 19.0658, lng: 72.8691, hubName: 'BKC / Powai, Mumbai', region: 'india' },
   { match: /pune/i, lat: 18.5913, lng: 73.7389, hubName: 'Hinjewadi, Pune', region: 'india' },
-  { match: /gurgaon|gurugram|noida|delhi|ncr/i, lat: 28.4950, lng: 77.0895, hubName: 'Cyber City, Delhi NCR', region: 'india' },
-  { match: /chennai|tamil nadu/i, lat: 12.9165, lng: 80.2271, hubName: 'OMR Tech Corridor, Chennai', region: 'india' },
+  { match: /gurgaon|gurugram/i, lat: 28.4595, lng: 77.0266, hubName: 'Gurugram', region: 'india' },
+  { match: /noida/i, lat: 28.5355, lng: 77.3910, hubName: 'Noida', region: 'india' },
+  { match: /delhi/i, lat: 28.6139, lng: 77.2090, hubName: 'Delhi', region: 'india' },
+  { match: /chennai/i, lat: 12.9165, lng: 80.2271, hubName: 'OMR Tech Corridor, Chennai', region: 'india' },
   { match: /chicago/i, lat: 41.8781, lng: -87.6298, hubName: 'Chicago, IL', region: 'global' },
   { match: /texas|austin|dallas/i, lat: 30.2672, lng: -97.7431, hubName: 'Austin, Texas', region: 'global' },
   { match: /san francisco|california|bay area|silicon valley|ca\b/i, lat: 37.7749, lng: -122.4194, hubName: 'San Francisco, CA', region: 'global' },
@@ -264,7 +291,7 @@ function detectSector(job) {
 }
 
 function resolveJobCoordinates(job, index) {
-  const locText = `${job.location || ''} ${job.title || ''} ${job.company || ''}`;
+  const locText = job.location || '';
 
   for (const entry of CITY_COORDS) {
     if (entry.match.test(locText)) {
@@ -279,6 +306,17 @@ function resolveJobCoordinates(job, index) {
         };
       }
 
+      if (entry.region === 'hyderabad' && entry.hubName === 'Hyderabad') {
+        const anchor = HYDERABAD_ANCHORS[index % HYDERABAD_ANCHORS.length];
+        const { dLat, dLng } = getJitterOffset(index, job.id || job.title);
+        return {
+          lat: anchor.lat + dLat,
+          lng: anchor.lng + dLng,
+          hubName: anchor.name,
+          region: 'hyderabad',
+        };
+      }
+
       const { dLat, dLng } = getJitterOffset(index, job.id || job.title);
       return {
         lat: entry.lat + dLat,
@@ -289,20 +327,45 @@ function resolveJobCoordinates(job, index) {
     }
   }
 
-  const fallbackAnchor = BANGALORE_ANCHORS[index % BANGALORE_ANCHORS.length];
-  const { dLat, dLng } = getJitterOffset(index, job.id || job.company);
+  const location = (job.location || '').trim();
+  if (/remote|worldwide|global|anywhere/i.test(location)) {
+    const isIndiaRemote = /india/i.test(location);
+    return {
+      lat: isIndiaRemote ? INDIA_CENTER.lat : null,
+      lng: isIndiaRemote ? INDIA_CENTER.lng : null,
+      hubName: location || 'Remote',
+      region: isIndiaRemote ? 'india' : 'global',
+    };
+  }
+
+  if (!location || /not specified|unspecified/i.test(location)) {
+    return {
+      lat: null,
+      lng: null,
+      hubName: location || 'Location not specified',
+      region: 'india',
+    };
+  }
+
   return {
-    lat: fallbackAnchor.lat + dLat,
-    lng: fallbackAnchor.lng + dLng,
-    hubName: `${fallbackAnchor.name}${job.location ? ` · ${job.location}` : ''}`,
-    region: 'bangalore',
+    lat: null,
+    lng: null,
+    hubName: location,
+    region: 'india',
+    geocodeQuery: location,
   };
+}
+
+function getGeocodeKey(location) {
+  return location.trim().replace(/\s+/g, ' ').replace(/,?\s*india$/i, '').toLowerCase();
 }
 
 function JobMap() {
   const [dbJobs, setDbJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [mapRegion, setMapRegion] = useState('bangalore');
+  const [mapRegion, setMapRegion] = useState('india');
+  const [geocodedLocations, setGeocodedLocations] = useState({});
+  const [resolvingLocations, setResolvingLocations] = useState(false);
   const [selectedSector, setSelectedSector] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activePinId, setActivePinId] = useState(null);
@@ -312,12 +375,20 @@ function JobMap() {
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
   const markerMapRef = useRef({});
+  const requestedGeocodesRef = useRef(new Set());
 
   const fetchAllMapJobs = async () => {
     setLoading(true);
     try {
-      const data = await jobService.getJobs(1, 100, {});
-      setDbJobs(data.jobs || []);
+      const [latestData, indiaData] = await Promise.all([
+        jobService.getJobs(1, 100, {}),
+        jobService.getJobs(1, 100, { isIndiaEligible: 'true' }),
+      ]);
+      const jobsById = new Map();
+      [...(latestData.jobs || []), ...(indiaData.jobs || [])].forEach((job) => {
+        jobsById.set(job.id, job);
+      });
+      setDbJobs([...jobsById.values()]);
     } catch (error) {
       console.error('Failed to load jobs for map:', error);
       toast.error('Could not fetch live database jobs');
@@ -330,13 +401,63 @@ function JobMap() {
     fetchAllMapJobs();
   }, []);
 
+  useEffect(() => {
+    const locations = new Map();
+    dbJobs.forEach((job, index) => {
+      const coordinates = resolveJobCoordinates(job, index);
+      if (coordinates.geocodeQuery) {
+        const key = getGeocodeKey(coordinates.geocodeQuery);
+        if (
+          !Object.prototype.hasOwnProperty.call(geocodedLocations, key) &&
+          !requestedGeocodesRef.current.has(key)
+        ) {
+          locations.set(key, coordinates.geocodeQuery);
+        }
+      }
+    });
+
+    if (locations.size === 0) return;
+    locations.forEach((_, key) => requestedGeocodesRef.current.add(key));
+    setResolvingLocations(true);
+
+    const resolveLocations = async () => {
+      let failedLocations = 0;
+      for (const [key, location] of locations) {
+        try {
+          const result = await jobService.getMapLocationCoordinates(location);
+          const hasCoordinates = Number.isFinite(result.latitude) && Number.isFinite(result.longitude);
+          setGeocodedLocations((current) => ({
+            ...current,
+            [key]: hasCoordinates ? { lat: result.latitude, lng: result.longitude } : null,
+          }));
+        } catch (error) {
+          console.error(`Could not resolve map location "${location}":`, error);
+          setGeocodedLocations((current) => ({ ...current, [key]: null }));
+          failedLocations += 1;
+        } finally {
+          requestedGeocodesRef.current.delete(key);
+        }
+      }
+
+      setResolvingLocations(false);
+      if (failedLocations > 0) {
+        toast.error('Some Indian city locations could not be resolved');
+      }
+    };
+
+    resolveLocations();
+  }, [dbJobs, geocodedLocations]);
+
   const mappedItems = useMemo(() => {
     const liveMapped = dbJobs.map((job, idx) => {
       const coords = resolveJobCoordinates(job, idx);
+      const geocoded = coords.geocodeQuery
+        ? geocodedLocations[getGeocodeKey(coords.geocodeQuery)]
+        : null;
       return {
         ...job,
-        lat: coords.lat,
-        lng: coords.lng,
+        lat: coords.lat ?? geocoded?.lat ?? null,
+        lng: coords.lng ?? geocoded?.lng ?? null,
         hubName: coords.hubName,
         region: coords.region,
         sector: detectSector(job),
@@ -351,10 +472,20 @@ function JobMap() {
     }));
 
     return [...curatedMapped, ...liveMapped];
-  }, [dbJobs]);
+  }, [dbJobs, geocodedLocations]);
+
+  const regionItems = useMemo(() => {
+    if (mapRegion === 'bangalore' || mapRegion === 'hyderabad') {
+      return mappedItems.filter((item) => item.region === mapRegion);
+    }
+    if (mapRegion === 'india') {
+      return mappedItems.filter((item) => item.region !== 'global');
+    }
+    return mappedItems;
+  }, [mappedItems, mapRegion]);
 
   const filteredItems = useMemo(() => {
-    return mappedItems.filter((item) => {
+    return regionItems.filter((item) => {
       if (selectedSector !== 'All' && item.sector !== selectedSector) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -363,14 +494,14 @@ function JobMap() {
       }
       return true;
     });
-  }, [mappedItems, searchQuery, selectedSector]);
+  }, [regionItems, searchQuery, selectedSector]);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [12.9516, 77.6346],
-      zoom: 12,
+      center: [INDIA_CENTER.lat, INDIA_CENTER.lng],
+      zoom: 5,
       zoomControl: false,
     });
 
@@ -399,7 +530,10 @@ function JobMap() {
     markersLayer.clearLayers();
     markerMapRef.current = {};
 
-    filteredItems.forEach((item) => {
+    const itemsWithCoordinates = filteredItems.filter(
+      (item) => Number.isFinite(item.lat) && Number.isFinite(item.lng)
+    );
+    itemsWithCoordinates.forEach((item) => {
       const isSelected = activePinId === item.id;
       const initial = (item.company || 'G').charAt(0).toUpperCase();
       const shortCompany = (item.company || 'Company').slice(0, 14);
@@ -505,14 +639,21 @@ function JobMap() {
 
     if (region === 'bangalore') {
       map.flyTo([12.9516, 77.6346], 12, { duration: 1.1 });
+    } else if (region === 'hyderabad') {
+      map.flyTo([17.4435, 78.3772], 12, { duration: 1.1 });
     } else if (region === 'india') {
-      map.flyTo([20.5937, 78.9629], 5, { duration: 1.1 });
+      map.flyTo([INDIA_CENTER.lat, INDIA_CENTER.lng], 5, { duration: 1.1 });
     } else {
       map.flyTo([25.0, 15.0], 2, { duration: 1.1 });
     }
   };
 
   const handleFocusItem = (item) => {
+    if (!Number.isFinite(item.lat) || !Number.isFinite(item.lng)) {
+      toast.error('No map coordinates are available for this location yet');
+      return;
+    }
+
     setActivePinId(item.id);
     const map = mapInstanceRef.current;
     if (map) {
@@ -528,8 +669,8 @@ function JobMap() {
     <div className="flex flex-col gap-4">
       <SEO
         title="Ecosystem Map — Startup & Tech Role Directory | GoAxonAI"
-        description="Explore startups and live tech job openings across Bengaluru neighborhoods, India corridors, and global hubs."
-        keywords="Bangalore startup map, tech jobs map Bengaluru, interactive job map, GoAxonAI"
+        description="Explore startups and live tech job openings across Bengaluru, Hyderabad, India, and global hubs on an interactive map."
+        keywords="Bangalore startup map, Hyderabad tech jobs map, interactive job map, GoAxonAI"
         url="https://www.goaxonai.in/job-map"
       />
 
@@ -572,7 +713,7 @@ function JobMap() {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#8A8F98] mt-0.5">
-              Geospatial index of startups and active openings across Bengaluru clusters, Indian corridors, and global hubs.
+              Geospatial index of startups and active openings across Bengaluru and Hyderabad clusters, Indian corridors, and global hubs.
             </p>
           </div>
 
@@ -581,6 +722,7 @@ function JobMap() {
             <div className="inline-flex items-center bg-[#101218] p-0.5 rounded-lg border border-white/[0.08]">
               {[
                 { id: 'bangalore', label: 'Bengaluru' },
+                { id: 'hyderabad', label: 'Hyderabad' },
                 { id: 'india', label: 'India' },
                 { id: 'global', label: 'Global' },
               ].map((reg) => (
@@ -659,9 +801,15 @@ function JobMap() {
         <div className="axon-map-wrapper lg:col-span-7 xl:col-span-8 relative bg-[#0B0B0F] min-h-[400px] lg:min-h-0 border-b lg:border-b-0 lg:border-r border-white/[0.07]">
           <div ref={mapContainerRef} className="w-full h-full min-h-[400px] z-10" />
 
+          {resolvingLocations && (
+            <div className="absolute bottom-3 left-3 z-[400] rounded-md border border-white/[0.12] bg-[#0F1117]/95 px-2.5 py-1.5 text-[11px] text-[#CBD0DC]">
+              Resolving Indian city locations…
+            </div>
+          )}
+
           <button
             type="button"
-            onClick={() => handleSelectRegion('bangalore')}
+            onClick={() => handleSelectRegion(mapRegion)}
             className="absolute top-3 right-3 z-[400] bg-[#0F1117]/95 hover:bg-[#171A24] border border-white/[0.12] text-xs font-medium text-[#F4F6FF] px-2.5 py-1.5 rounded-md flex items-center gap-1.5 shadow-lg transition-colors"
           >
             <Navigation className="w-3.5 h-3.5 text-[#8A8F98]" />
